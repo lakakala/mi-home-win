@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="MiHomeWin.App.Views.ActivityLogPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:models="using:MiHomeWin.Core.Models">
+
+    <Grid Padding="26,22,26,24" RowSpacing="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0">
+            <StackPanel Spacing="2">
+                <TextBlock Text="全屋动态日志" Style="{StaticResource MiPageTitleStyle}" />
+                <TextBlock Text="实时记录你的每一次开关控制、场景联动、温度调节与监控抓拍" Style="{StaticResource MiCaptionMutedStyle}" />
+            </StackPanel>
+
+            <Button
+                HorizontalAlignment="Right"
+                VerticalAlignment="Center"
+                CornerRadius="16"
+                Padding="14,7"
+                Background="{ThemeResource MiPillSurfaceBrush}"
+                BorderBrush="{ThemeResource MiCardBorderBrush}"
+                BorderThickness="1"
+                Click="ClearLogs_Click">
+                <TextBlock Text="清空记录" FontSize="12.5" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+            </Button>
+        </Grid>
+
+        <!-- Category Filter Row -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
+            <Button x:Name="FilterAllBtn" Content="全部动态" CornerRadius="16" Padding="14,6" Click="FilterAll_Click" />
+            <Button x:Name="FilterDeviceBtn" Content="设备控制" CornerRadius="16" Padding="14,6" Click="FilterDevice_Click" />
+            <Button x:Name="FilterSceneBtn" Content="场景执行" CornerRadius="16" Padding="14,6" Click="FilterScene_Click" />
+            <Button x:Name="FilterSecurityBtn" Content="安防动态" CornerRadius="16" Padding="14,6" Click="FilterSecurity_Click" />
+        </StackPanel>
+
+        <!-- Timeline List -->
+        <Border Grid.Column="0" Grid.Row="2" Style="{StaticResource MiCardBorderStyle}" Padding="18">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsRepeater x:Name="ActivityRepeater">
+                    <ItemsRepeater.Layout>
+                        <StackLayout Spacing="10" />
+                    </ItemsRepeater.Layout>
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate x:DataType="models:ActivityLogEntry">
+                            <Border
+                                CornerRadius="14"
+                                Padding="16,12"
+                                Background="{ThemeResource MiSubtleSurfaceBrush}">
+                                <Grid ColumnSpacing="14">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="74" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Text="{x:Bind TimeText}" FontSize="13.5" FontWeight="SemiBold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                                        <TextBlock Text="{x:Bind DateGroupText}" FontSize="11" Foreground="{ThemeResource MiTextMutedBrush}" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Text="{x:Bind Title}" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                                        <TextBlock Text="{x:Bind Detail}" FontSize="12" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <Border CornerRadius="8" Padding="8,3" Background="{ThemeResource MiCardActiveBrush}">
+                                            <TextBlock Text="{x:Bind RoomName}" FontSize="11" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                                        </Border>
+                                        <Border CornerRadius="8" Padding="8,3" Background="{ThemeResource MiBrandSoftBrush}">
+                                            <TextBlock Text="{x:Bind CategoryBadge}" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource MiBrandBrush}" />
+                                        </Border>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+            </ScrollViewer>
+        </Border>
+    </Grid>
+</Page>

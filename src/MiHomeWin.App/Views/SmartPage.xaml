@@ -1,0 +1,320 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="MiHomeWin.App.Views.SmartPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:models="using:MiHomeWin.Core.Models">
+
+    <Grid Padding="26,22,26,24" RowSpacing="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Page Header + Segmented Switcher -->
+        <Grid Grid.Row="0">
+            <StackPanel Spacing="2">
+                <TextBlock Text="智能与自动化" Style="{StaticResource MiPageTitleStyle}" />
+                <TextBlock Text="iPad 分栏式规则工作台 · 左侧选择场景或规则，右侧查看详情并一键模拟触发" Style="{StaticResource MiCaptionMutedStyle}" />
+            </StackPanel>
+
+            <Border
+                HorizontalAlignment="Right"
+                VerticalAlignment="Center"
+                CornerRadius="18"
+                Padding="4"
+                Background="{ThemeResource MiSubtleSurfaceBrush}">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <Button
+                        x:Name="TabAutomationBtn"
+                        Content="自动化规则"
+                        CornerRadius="14"
+                        Padding="16,7"
+                        BorderThickness="0"
+                        Click="TabAutomation_Click" />
+                    <Button
+                        x:Name="TabScenesBtn"
+                        Content="一键执行场景"
+                        CornerRadius="14"
+                        Padding="16,7"
+                        BorderThickness="0"
+                        Click="TabScenes_Click" />
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- iPad Master-Detail Split Body -->
+        <Grid Grid.Row="1" ColumnSpacing="18">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="4.2*" MinWidth="310" />
+                <ColumnDefinition Width="5.8*" MinWidth="380" />
+            </Grid.ColumnDefinitions>
+
+            <!-- LEFT MASTER LIST -->
+            <Border Grid.Column="0" Style="{StaticResource MiCardBorderStyle}" Padding="14">
+                <Grid>
+                    <!-- Automations List -->
+                    <ListView
+                        x:Name="AutomationsList"
+                        SelectionMode="Single"
+                        SelectedItem="{x:Bind Vm.SelectedAutomation, Mode=TwoWay}"
+                        Visibility="{x:Bind Vm.IsShowingAutomations, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="Margin" Value="0,0,0,8" />
+                                <Setter Property="CornerRadius" Value="16" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="models:AutomationRule">
+                                <Border
+                                    CornerRadius="16"
+                                    Padding="14,12"
+                                    BorderThickness="1"
+                                    BorderBrush="{ThemeResource MiCardBorderBrush}"
+                                    Background="{ThemeResource MiCardInactiveBrush}">
+                                    <Grid ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <Border
+                                            Grid.Column="0"
+                                            Width="40"
+                                            Height="40"
+                                            CornerRadius="13"
+                                            Background="{x:Bind AccentHex, Converter={StaticResource HexToSoftBrush}}">
+                                            <FontIcon
+                                                Glyph="{x:Bind IconGlyph}"
+                                                FontSize="16"
+                                                Foreground="{x:Bind AccentHex, Converter={StaticResource HexToBrush}}" />
+                                        </Border>
+
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                                            <TextBlock
+                                                Text="{x:Bind Name}"
+                                                FontSize="14"
+                                                FontWeight="SemiBold"
+                                                TextTrimming="CharacterEllipsis"
+                                                Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                                            <TextBlock
+                                                Text="{x:Bind Summary}"
+                                                FontSize="11.5"
+                                                TextTrimming="CharacterEllipsis"
+                                                Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                                        </StackPanel>
+
+                                        <ToggleSwitch
+                                            Grid.Column="2"
+                                            MinWidth="0"
+                                            OnContent=""
+                                            OffContent=""
+                                            VerticalAlignment="Center"
+                                            IsOn="{x:Bind IsEnabled, Mode=TwoWay}"
+                                            Toggled="AutomationSwitch_Toggled" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+
+                    <!-- Manual Scenes List -->
+                    <ListView
+                        x:Name="ScenesList"
+                        SelectionMode="Single"
+                        SelectedItem="{x:Bind Vm.SelectedScene, Mode=TwoWay}"
+                        Visibility="{x:Bind Vm.IsShowingScenes, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="Margin" Value="0,0,0,8" />
+                                <Setter Property="CornerRadius" Value="16" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="models:SmartScene">
+                                <Border
+                                    CornerRadius="16"
+                                    Padding="14,12"
+                                    BorderThickness="1"
+                                    BorderBrush="{ThemeResource MiCardBorderBrush}"
+                                    Background="{ThemeResource MiCardInactiveBrush}">
+                                    <Grid ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <Border
+                                            Grid.Column="0"
+                                            Width="40"
+                                            Height="40"
+                                            CornerRadius="13"
+                                            Background="{x:Bind AccentHex, Converter={StaticResource HexToSoftBrush}}">
+                                            <FontIcon
+                                                Glyph="{x:Bind IconGlyph}"
+                                                FontSize="16"
+                                                Foreground="{x:Bind AccentHex, Converter={StaticResource HexToBrush}}" />
+                                        </Border>
+
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                                            <TextBlock Text="{x:Bind Name}" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                                            <TextBlock Text="{x:Bind Subtitle}" FontSize="11.5" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                                        </StackPanel>
+
+                                        <Border
+                                            Grid.Column="2"
+                                            CornerRadius="10"
+                                            Padding="8,4"
+                                            VerticalAlignment="Center"
+                                            Background="{ThemeResource MiSubtleSurfaceBrush}">
+                                            <TextBlock Text="{x:Bind ActionCountLabel}" FontSize="11" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                                        </Border>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
+            </Border>
+
+            <!-- RIGHT DETAIL INSPECTOR -->
+            <Border Grid.Column="1" Style="{StaticResource MiCardBorderStyle}" Padding="24">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <Grid>
+                        <!-- Selected Automation Detail -->
+                        <StackPanel
+                            x:Name="AutomationDetailPanel"
+                            Spacing="18"
+                            Visibility="{x:Bind Vm.IsShowingAutomations, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+
+                            <Grid ColumnSpacing="14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <Border
+                                    x:Name="AutoDetailIconBox"
+                                    Grid.Column="0"
+                                    Width="50"
+                                    Height="50"
+                                    CornerRadius="16"
+                                    Background="{ThemeResource MiBrandSoftBrush}">
+                                    <FontIcon x:Name="AutoDetailIcon" Glyph="&#xE945;" FontSize="22" Foreground="{ThemeResource MiBrandBrush}" />
+                                </Border>
+
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                                    <TextBlock x:Name="AutoDetailTitle" FontSize="20" FontWeight="Bold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                                    <TextBlock x:Name="AutoDetailSummary" FontSize="13" TextWrapping="Wrap" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                                </StackPanel>
+
+                                <Border
+                                    Grid.Column="2"
+                                    VerticalAlignment="Center"
+                                    CornerRadius="12"
+                                    Padding="10,4"
+                                    Background="{ThemeResource MiBrandSoftBrush}">
+                                    <TextBlock x:Name="AutoDetailStatus" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource MiBrandBrush}" />
+                                </Border>
+                            </Grid>
+
+                            <!-- IF Block -->
+                            <Border CornerRadius="16" Padding="16" Background="{ThemeResource MiSubtleSurfaceBrush}">
+                                <StackPanel Spacing="10">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Border CornerRadius="8" Padding="8,2" Background="{ThemeResource MiClimateBrush}">
+                                            <TextBlock Text="如果 · 触发条件" FontSize="11.5" FontWeight="SemiBold" Foreground="#FFFFFF" />
+                                        </Border>
+                                        <TextBlock x:Name="AutoScheduleText" FontSize="12" VerticalAlignment="Center" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                                    </StackPanel>
+                                    <StackPanel x:Name="AutoTriggersStack" Spacing="6" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- THEN Block -->
+                            <Border CornerRadius="16" Padding="16" Background="{ThemeResource MiSubtleSurfaceBrush}">
+                                <StackPanel Spacing="10">
+                                    <Border HorizontalAlignment="Left" CornerRadius="8" Padding="8,2" Background="{ThemeResource MiBrandBrush}">
+                                        <TextBlock Text="就执行 · 联动动作" FontSize="11.5" FontWeight="SemiBold" Foreground="#FFFFFF" />
+                                    </Border>
+                                    <StackPanel x:Name="AutoActionsStack" Spacing="8" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Footer Action -->
+                            <Grid>
+                                <TextBlock x:Name="AutoLastRunText" VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource MiTextMutedBrush}" />
+                                <Button
+                                    HorizontalAlignment="Right"
+                                    Style="{StaticResource MiPrimaryPillButtonStyle}"
+                                    Click="SimulateAutomation_Click">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon Glyph="&#xE768;" FontSize="13" />
+                                        <TextBlock Text="立即模拟触发" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </StackPanel>
+
+                        <!-- Selected Manual Scene Detail -->
+                        <StackPanel
+                            x:Name="SceneDetailPanel"
+                            Spacing="18"
+                            Visibility="{x:Bind Vm.IsShowingScenes, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+
+                            <Grid ColumnSpacing="14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border
+                                    x:Name="SceneDetailIconBox"
+                                    Grid.Column="0"
+                                    Width="50"
+                                    Height="50"
+                                    CornerRadius="16"
+                                    Background="{ThemeResource MiBrandSoftBrush}">
+                                    <FontIcon x:Name="SceneDetailIcon" Glyph="&#xE80F;" FontSize="22" Foreground="{ThemeResource MiBrandBrush}" />
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                                    <TextBlock x:Name="SceneDetailTitle" FontSize="20" FontWeight="Bold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                                    <TextBlock x:Name="SceneDetailSubtitle" FontSize="13" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                                </StackPanel>
+                            </Grid>
+
+                            <Border CornerRadius="16" Padding="16" Background="{ThemeResource MiSubtleSurfaceBrush}">
+                                <StackPanel Spacing="10">
+                                    <Border HorizontalAlignment="Left" CornerRadius="8" Padding="8,2" Background="{ThemeResource MiBrandBrush}">
+                                        <TextBlock Text="点击即执行以下设备动作" FontSize="11.5" FontWeight="SemiBold" Foreground="#FFFFFF" />
+                                    </Border>
+                                    <StackPanel x:Name="SceneActionsStack" Spacing="8" />
+                                </StackPanel>
+                            </Border>
+
+                            <Grid>
+                                <TextBlock x:Name="SceneLastRunText" VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource MiTextMutedBrush}" />
+                                <Button
+                                    HorizontalAlignment="Right"
+                                    Style="{StaticResource MiPrimaryPillButtonStyle}"
+                                    Click="RunScene_Click">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon Glyph="&#xE768;" FontSize="13" />
+                                        <TextBlock Text="立即执行场景" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </StackPanel>
+                    </Grid>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </Grid>
+</Page>

@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="MiHomeWin.App.Views.CameraWallPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:MiHomeWin.App.Controls">
+
+    <Grid Padding="26,22,26,24" RowSpacing="18">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Header Toolbar -->
+        <Grid Grid.Row="0">
+            <StackPanel Spacing="2">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                    <TextBlock Text="多路监控墙" Style="{StaticResource MiPageTitleStyle}" />
+                    <Border
+                        CornerRadius="12"
+                        Padding="10,4"
+                        VerticalAlignment="Center"
+                        Background="{ThemeResource MiBrandSoftBrush}">
+                        <TextBlock
+                            Text="{x:Bind Vm.OnlineCountLabel, Mode=OneWay}"
+                            FontSize="12"
+                            FontWeight="SemiBold"
+                            Foreground="{ThemeResource MiBrandBrush}" />
+                    </Border>
+                </StackPanel>
+                <TextBlock Text="米家平板特色同屏看护 · 点击任意画面可在右侧操作云台方向盘与查看动态记录" Style="{StaticResource MiCaptionMutedStyle}" />
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <Border CornerRadius="16" Padding="4" Background="{ThemeResource MiSubtleSurfaceBrush}">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <Button x:Name="Layout2x2Btn" Content="2×2 四分屏" CornerRadius="12" Padding="12,6" BorderThickness="0" Click="Layout2x2_Click" />
+                        <Button x:Name="Layout1Plus3Btn" Content="1+3 主次" CornerRadius="12" Padding="12,6" BorderThickness="0" Click="Layout1Plus3_Click" />
+                        <Button x:Name="LayoutSingleBtn" Content="单画面" CornerRadius="12" Padding="12,6" BorderThickness="0" Click="LayoutSingle_Click" />
+                    </StackPanel>
+                </Border>
+
+                <Button
+                    CornerRadius="16"
+                    Padding="14,7"
+                    Background="{ThemeResource MiPillSurfaceBrush}"
+                    BorderBrush="{ThemeResource MiCardBorderBrush}"
+                    BorderThickness="1"
+                    Click="ToggleGlobalMute_Click">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon x:Name="GlobalMuteIcon" Glyph="&#xE74F;" FontSize="13" />
+                        <TextBlock x:Name="GlobalMuteText" Text="全部静音" FontSize="12.5" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!-- Main Camera Grid + Right PTZ & Events Inspector -->
+        <Grid Grid.Row="1" ColumnSpacing="18">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="296" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Dynamic Camera Layout Surface -->
+            <Grid x:Name="CameraStageGrid" Grid.Column="0" />
+
+            <!-- Right Inspector: PTZ D-Pad + AI Motion Events -->
+            <Border Grid.Column="1" Style="{StaticResource MiCardBorderStyle}" Padding="18">
+                <Grid RowSpacing="16">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Active Camera Header -->
+                    <StackPanel Grid.Row="0" Spacing="3">
+                        <TextBlock x:Name="SelectedCamTitle" FontSize="16" FontWeight="Bold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                        <TextBlock x:Name="SelectedCamModel" FontSize="12" Foreground="{ThemeResource MiTextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+
+                    <!-- PTZ Direction Controller -->
+                    <Border Grid.Row="1" CornerRadius="18" Padding="16" Background="{ThemeResource MiSubtleSurfaceBrush}">
+                        <StackPanel Spacing="12" HorizontalAlignment="Center">
+                            <TextBlock Text="云台方向控制 (PTZ)" FontSize="12.5" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+
+                            <Grid Width="156" Height="156">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <Button Grid.Row="0" Grid.Column="1" Width="44" Height="44" CornerRadius="22" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" Click="PtzUp_Click" ToolTipService.ToolTip="上仰">
+                                    <FontIcon Glyph="&#xE70E;" FontSize="14" />
+                                </Button>
+                                <Button Grid.Row="1" Grid.Column="0" Width="44" Height="44" CornerRadius="22" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" Click="PtzLeft_Click" ToolTipService.ToolTip="左转">
+                                    <FontIcon Glyph="&#xE76B;" FontSize="14" />
+                                </Button>
+                                <Button Grid.Row="1" Grid.Column="1" Width="46" Height="46" CornerRadius="23" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" Background="{ThemeResource MiBrandBrush}" Foreground="#FFFFFF" BorderThickness="0" Click="PtzReset_Click" ToolTipService.ToolTip="云台归中">
+                                    <TextBlock Text="归中" FontSize="11.5" FontWeight="SemiBold" />
+                                </Button>
+                                <Button Grid.Row="1" Grid.Column="2" Width="44" Height="44" CornerRadius="22" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" Click="PtzRight_Click" ToolTipService.ToolTip="右转">
+                                    <FontIcon Glyph="&#xE76C;" FontSize="14" />
+                                </Button>
+                                <Button Grid.Row="2" Grid.Column="1" Width="44" Height="44" CornerRadius="22" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" Click="PtzDown_Click" ToolTipService.ToolTip="下俯">
+                                    <FontIcon Glyph="&#xE70D;" FontSize="14" />
+                                </Button>
+                            </Grid>
+
+                            <Button HorizontalAlignment="Stretch" CornerRadius="14" Padding="0,8" Click="SelectedSnapshot_Click">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon Glyph="&#xE722;" FontSize="13" />
+                                    <TextBlock Text="抓拍当前画面" FontSize="12.5" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Recent AI Motion Events -->
+                    <Grid Grid.Row="2" RowSpacing="10">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Text="今日 AI 看护动态" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                            <StackPanel x:Name="CameraEventsStack" Spacing="8" />
+                        </ScrollViewer>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Page>

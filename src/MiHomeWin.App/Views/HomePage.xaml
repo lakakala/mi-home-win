@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="MiHomeWin.App.Views.HomePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:MiHomeWin.App.Controls"
+    xmlns:models="using:MiHomeWin.Core.Models"
+    xmlns:vm="using:MiHomeWin.Core.ViewModels">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="26,22,26,34">
+        <StackPanel Spacing="22">
+
+            <!-- 1. Whole-Home Environment Summary Ribbon -->
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Avg Temp -->
+                <Border Grid.Column="0" Style="{StaticResource MiMetricPillBorderStyle}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Border Width="36" Height="36" CornerRadius="12" Background="{ThemeResource MiClimateSoftBrush}">
+                            <FontIcon Glyph="&#xE9CA;" FontSize="15" Foreground="{ThemeResource MiClimateBrush}" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center" Spacing="1">
+                            <TextBlock Text="室内均温" FontSize="11" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                            <TextBlock Text="{x:Bind Vm.Environment.TemperatureDisplay, Mode=OneWay}" FontSize="15" FontWeight="Bold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Avg Humidity -->
+                <Border Grid.Column="1" Style="{StaticResource MiMetricPillBorderStyle}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Border Width="36" Height="36" CornerRadius="12" Background="{ThemeResource MiClimateSoftBrush}">
+                            <FontIcon Glyph="&#xEB42;" FontSize="15" Foreground="{ThemeResource MiClimateBrush}" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center" Spacing="1">
+                            <TextBlock Text="相对湿度" FontSize="11" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                            <TextBlock Text="{x:Bind Vm.Environment.HumidityDisplay, Mode=OneWay}" FontSize="15" FontWeight="Bold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Air Quality -->
+                <Border Grid.Column="2" Style="{StaticResource MiMetricPillBorderStyle}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Border Width="36" Height="36" CornerRadius="12" Background="{ThemeResource MiBrandSoftBrush}">
+                            <FontIcon Glyph="&#xE945;" FontSize="15" Foreground="{ThemeResource MiBrandBrush}" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center" Spacing="1">
+                            <TextBlock Text="空气质量" FontSize="11" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                            <TextBlock Text="{x:Bind Vm.Environment.Pm25Display, Mode=OneWay}" FontSize="14" FontWeight="Bold" Foreground="{ThemeResource MiBrandBrush}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Active Lights + Quick All-Off -->
+                <Button
+                    Grid.Column="3"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
+                    Padding="14,10"
+                    CornerRadius="16"
+                    Background="{ThemeResource MiPillSurfaceBrush}"
+                    BorderBrush="{ThemeResource MiCardBorderBrush}"
+                    BorderThickness="1"
+                    Click="TurnOffAllLights_Click"
+                    ToolTipService.ToolTip="点击一键关闭全屋灯光">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Border Width="36" Height="36" CornerRadius="12" Background="{ThemeResource MiLightingSoftBrush}">
+                            <FontIcon Glyph="&#xEA80;" FontSize="15" Foreground="{ThemeResource MiLightingBrush}" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center" Spacing="1">
+                            <TextBlock Text="全屋照明 (点击全关)" FontSize="11" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                            <TextBlock Text="{x:Bind Vm.Environment.ActiveLightsDisplay, Mode=OneWay}" FontSize="14" FontWeight="Bold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Button>
+
+                <!-- Security Status -->
+                <Border Grid.Column="4" Style="{StaticResource MiMetricPillBorderStyle}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Border Width="36" Height="36" CornerRadius="12" Background="{ThemeResource MiBrandSoftBrush}">
+                            <FontIcon Glyph="&#xE72E;" FontSize="15" Foreground="{ThemeResource MiBrandBrush}" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center" Spacing="1">
+                            <TextBlock Text="家居安防" FontSize="11" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                            <TextBlock Text="{x:Bind Vm.Environment.SecurityStatus, Mode=OneWay}" FontSize="14" FontWeight="Bold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- 2. Quick Manual Scenes Horizontal Carousel -->
+            <StackPanel Spacing="10">
+                <Grid>
+                    <TextBlock Text="快捷场景" Style="{StaticResource MiSectionHeaderStyle}" />
+                    <TextBlock
+                        Text="点击即可联动控制多台模拟设备"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        Style="{StaticResource MiCaptionMutedStyle}" />
+                </Grid>
+
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                    <ItemsRepeater x:Name="ScenesRepeater">
+                        <ItemsRepeater.Layout>
+                            <StackLayout Orientation="Horizontal" Spacing="10" />
+                        </ItemsRepeater.Layout>
+                        <ItemsRepeater.ItemTemplate>
+                            <DataTemplate x:DataType="models:SmartScene">
+                                <controls:ScenePillControl Scene="{x:Bind}" SceneInvoked="ScenePill_SceneInvoked" />
+                            </DataTemplate>
+                        </ItemsRepeater.ItemTemplate>
+                    </ItemsRepeater>
+                </ScrollViewer>
+            </StackPanel>
+
+            <!-- 3. Room Tabs + Category Filter Bar -->
+            <Grid ColumnSpacing="16" RowSpacing="10">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Room Pill Bar -->
+                <ScrollViewer Grid.Row="0" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="RoomTabsPanel" Orientation="Horizontal" Spacing="8" />
+                </ScrollViewer>
+
+                <!-- Section Heading + Category Filter Chips -->
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                        <TextBlock
+                            Text="{x:Bind Vm.CurrentSectionHeading, Mode=OneWay}"
+                            FontSize="17"
+                            FontWeight="Bold"
+                            Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                        <Border
+                            CornerRadius="10"
+                            Padding="8,3"
+                            VerticalAlignment="Center"
+                            Background="{ThemeResource MiSubtleSurfaceBrush}">
+                            <TextBlock
+                                Text="{x:Bind Vm.Environment.ActiveDevicesDisplay, Mode=OneWay}"
+                                FontSize="11.5"
+                                Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel
+                        x:Name="CategoryChipsPanel"
+                        Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="6" />
+                </Grid>
+            </Grid>
+
+            <!-- 4. Featured Hero Large Cards (Shown in Favorites View) -->
+            <StackPanel Spacing="12" Visibility="{x:Bind Vm.HasFeaturedDevices, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                <ItemsRepeater x:Name="FeaturedRepeater">
+                    <ItemsRepeater.Layout>
+                        <UniformGridLayout
+                            MinItemWidth="380"
+                            MinColumnSpacing="14"
+                            MinRowSpacing="14"
+                            ItemsStretch="Fill" />
+                    </ItemsRepeater.Layout>
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate x:DataType="models:SmartDevice">
+                            <controls:HeroClimateCardControl
+                                Device="{x:Bind}"
+                                CardClicked="DeviceCard_CardClicked"
+                                PowerToggled="DeviceCard_PowerToggled"
+                                TemperatureStepped="DeviceCard_TemperatureStepped"
+                                DeviceInlineUpdated="DeviceCard_InlineUpdated" />
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+            </StackPanel>
+
+            <!-- 5. Responsive Multi-Column Standard Device Cards Grid -->
+            <ItemsRepeater x:Name="DevicesRepeater">
+                <ItemsRepeater.Layout>
+                    <UniformGridLayout
+                        x:Name="DevicesGridLayout"
+                        MinItemWidth="220"
+                        MinItemHeight="160"
+                        MinColumnSpacing="14"
+                        MinRowSpacing="14"
+                        ItemsStretch="Fill" />
+                </ItemsRepeater.Layout>
+                <ItemsRepeater.ItemTemplate>
+                    <DataTemplate x:DataType="models:SmartDevice">
+                        <controls:DeviceCardControl
+                            Device="{x:Bind}"
+                            CardClicked="DeviceCard_CardClicked"
+                            PowerToggled="DeviceCard_PowerToggled"
+                            TemperatureStepped="DeviceCard_TemperatureStepped"
+                            DeviceInlineUpdated="DeviceCard_InlineUpdated" />
+                    </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+            </ItemsRepeater>
+
+            <!-- Empty Filter Fallback -->
+            <Border
+                Style="{StaticResource MiCardBorderStyle}"
+                Padding="36"
+                Visibility="{x:Bind Vm.IsEmptyFilteredResult, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+                <StackPanel HorizontalAlignment="Center" Spacing="10">
+                    <FontIcon Glyph="&#xE721;" FontSize="32" Foreground="{ThemeResource MiTextMutedBrush}" />
+                    <TextBlock Text="未找到匹配的智能设备" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                    <TextBlock Text="尝试切换其他房间、品类筛选，或点击右上角「添加设备」新增模拟设备" FontSize="12.5" HorizontalAlignment="Center" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

@@ -1,0 +1,427 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentDialog
+    x:Class="MiHomeWin.App.Controls.DeviceDetailDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d"
+    CloseButtonText="完成"
+    DefaultButton="Close"
+    CornerRadius="24">
+
+    <Grid Width="450" RowSpacing="18" Padding="4,2">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header: Icon + Name + Room + Favorite + Power -->
+        <Grid Grid.Row="0" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Border
+                x:Name="HeaderIconBox"
+                Grid.Column="0"
+                Width="48"
+                Height="48"
+                CornerRadius="16"
+                Background="{ThemeResource MiSubtleSurfaceBrush}">
+                <Viewbox Width="24" Height="24">
+                    <Path x:Name="HeaderIconPath" Width="24" Height="24" Stretch="Uniform" />
+                </Viewbox>
+            </Border>
+
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                <TextBlock
+                    x:Name="TitleText"
+                    FontSize="18"
+                    FontWeight="SemiBold"
+                    TextTrimming="CharacterEllipsis"
+                    Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                <TextBlock
+                    x:Name="SubTitleText"
+                    FontSize="12"
+                    Foreground="{ThemeResource MiTextSecondaryBrush}" />
+            </StackPanel>
+
+            <Button
+                x:Name="FavoriteBtn"
+                Grid.Column="2"
+                Style="{StaticResource MiChromeIconButtonStyle}"
+                Click="FavoriteBtn_Click"
+                ToolTipService.ToolTip="收藏到常用">
+                <FontIcon x:Name="FavoriteIcon" Glyph="&#xE734;" FontSize="16" />
+            </Button>
+
+            <Button
+                x:Name="HeaderPowerBtn"
+                Grid.Column="3"
+                Width="40"
+                Height="40"
+                Padding="0"
+                CornerRadius="20"
+                BorderThickness="0"
+                Click="HeaderPowerBtn_Click"
+                ToolTipService.ToolTip="电源开关">
+                <FontIcon Glyph="&#xE7E8;" FontSize="16" />
+            </Button>
+        </Grid>
+
+        <!-- Body: Dynamic Type-Specific Control Panel -->
+        <Grid Grid.Row="1">
+
+            <!-- 1. LIGHTING PANEL -->
+            <StackPanel x:Name="LightingPanel" Spacing="16" Visibility="Collapsed">
+                <Border
+                    CornerRadius="20"
+                    Padding="20"
+                    Background="{ThemeResource MiSubtleSurfaceBrush}">
+                    <Grid Height="128">
+                        <Ellipse
+                            x:Name="LightHaloOuter"
+                            Width="122"
+                            Height="122"
+                            Opacity="0.26" />
+                        <Ellipse
+                            x:Name="LightHaloInner"
+                            Width="82"
+                            Height="82" />
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="2">
+                            <TextBlock
+                                x:Name="LightBigPercentText"
+                                FontSize="22"
+                                FontWeight="Bold"
+                                HorizontalAlignment="Center"
+                                Foreground="#1A1D24" />
+                            <TextBlock
+                                x:Name="LightBigKelvinText"
+                                FontSize="11"
+                                HorizontalAlignment="Center"
+                                Foreground="#475166" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <StackPanel Spacing="6">
+                    <Grid>
+                        <TextBlock Text="亮度调节" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                        <TextBlock x:Name="LightBrightnessReadout" HorizontalAlignment="Right" FontSize="13" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                    </Grid>
+                    <Slider x:Name="DialogBrightnessSlider" Maximum="100" Minimum="1" ValueChanged="DialogBrightnessSlider_ValueChanged" />
+                </StackPanel>
+
+                <StackPanel Spacing="6">
+                    <Grid>
+                        <TextBlock Text="色温调节（暖光 ↔ 日光）" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                        <TextBlock x:Name="LightKelvinReadout" HorizontalAlignment="Right" FontSize="13" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                    </Grid>
+                    <Border Height="8" CornerRadius="4" Margin="0,0,0,-4">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5">
+                                <GradientStop Color="#FFB14A" Offset="0" />
+                                <GradientStop Color="#FFF5DC" Offset="0.5" />
+                                <GradientStop Color="#C9E6FF" Offset="1" />
+                            </LinearGradientBrush>
+                        </Border.Background>
+                    </Border>
+                    <Slider x:Name="DialogKelvinSlider" Maximum="6500" Minimum="2700" StepFrequency="100" ValueChanged="DialogKelvinSlider_ValueChanged" />
+                </StackPanel>
+
+                <StackPanel Spacing="8">
+                    <TextBlock Text="快捷灯光预设" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button Grid.Column="0" HorizontalAlignment="Stretch" CornerRadius="14" Padding="0,9" Content="阅读" Click="PresetRead_Click" />
+                        <Button Grid.Column="1" HorizontalAlignment="Stretch" CornerRadius="14" Padding="0,9" Content="温馨" Click="PresetWarm_Click" />
+                        <Button Grid.Column="2" HorizontalAlignment="Stretch" CornerRadius="14" Padding="0,9" Content="影院" Click="PresetMovie_Click" />
+                        <Button Grid.Column="3" HorizontalAlignment="Stretch" CornerRadius="14" Padding="0,9" Content="夜灯" Click="PresetNight_Click" />
+                    </Grid>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- 2. AIR CONDITIONER PANEL -->
+            <StackPanel x:Name="AcPanel" Spacing="16" Visibility="Collapsed">
+                <Border CornerRadius="20" Padding="20" Background="{ThemeResource MiSubtleSurfaceBrush}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <Button
+                            Grid.Column="0"
+                            Width="46"
+                            Height="46"
+                            CornerRadius="23"
+                            Padding="0"
+                            Click="AcTempDown_Click">
+                            <FontIcon Glyph="&#xE738;" FontSize="16" />
+                        </Button>
+
+                        <StackPanel Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4">
+                            <TextBlock
+                                x:Name="AcDialogTempText"
+                                FontSize="42"
+                                FontWeight="Bold"
+                                HorizontalAlignment="Center"
+                                Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                            <TextBlock
+                                x:Name="AcDialogRoomMeta"
+                                FontSize="12"
+                                HorizontalAlignment="Center"
+                                Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                        </StackPanel>
+
+                        <Button
+                            Grid.Column="2"
+                            Width="46"
+                            Height="46"
+                            CornerRadius="23"
+                            Padding="0"
+                            Click="AcTempUp_Click">
+                            <FontIcon Glyph="&#xE710;" FontSize="16" />
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <StackPanel Spacing="8">
+                    <TextBlock Text="运行模式" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="AcModeCoolBtn" Grid.Column="0" HorizontalAlignment="Stretch" CornerRadius="14" Padding="0,9" Content="制冷" Tag="Cool" Click="AcModeBtn_Click" />
+                        <Button x:Name="AcModeHeatBtn" Grid.Column="1" HorizontalAlignment="Stretch" CornerRadius="14" Padding="0,9" Content="制热" Tag="Heat" Click="AcModeBtn_Click" />
+                        <Button x:Name="AcModeDryBtn" Grid.Column="2" HorizontalAlignment="Stretch" CornerRadius="14" Padding="0,9" Content="除湿" Tag="Dry" Click="AcModeBtn_Click" />
+                        <Button x:Name="AcModeFanBtn" Grid.Column="3" HorizontalAlignment="Stretch" CornerRadius="14" Padding="0,9" Content="送风" Tag="Fan" Click="AcModeBtn_Click" />
+                        <Button x:Name="AcModeAutoBtn" Grid.Column="4" HorizontalAlignment="Stretch" CornerRadius="14" Padding="0,9" Content="自动" Tag="Auto" Click="AcModeBtn_Click" />
+                    </Grid>
+                </StackPanel>
+
+                <StackPanel Spacing="8">
+                    <TextBlock Text="风速挡位" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="FanAutoBtn" Grid.Column="0" HorizontalAlignment="Stretch" CornerRadius="14" Padding="0,9" Content="自动风" Tag="Auto" Click="AcFanBtn_Click" />
+                        <Button x:Name="FanLowBtn" Grid.Column="1" HorizontalAlignment="Stretch" CornerRadius="14" Padding="0,9" Content="低风" Tag="Low" Click="AcFanBtn_Click" />
+                        <Button x:Name="FanMedBtn" Grid.Column="2" HorizontalAlignment="Stretch" CornerRadius="14" Padding="0,9" Content="中风" Tag="Medium" Click="AcFanBtn_Click" />
+                        <Button x:Name="FanHighBtn" Grid.Column="3" HorizontalAlignment="Stretch" CornerRadius="14" Padding="0,9" Content="强风" Tag="High" Click="AcFanBtn_Click" />
+                    </Grid>
+                </StackPanel>
+            </StackPanel>
+
+            <!-- 3. CURTAIN VISUAL PANEL -->
+            <StackPanel x:Name="CurtainPanel" Spacing="16" Visibility="Collapsed">
+                <Border CornerRadius="20" Padding="18" Background="{ThemeResource MiSubtleSurfaceBrush}">
+                    <Grid Height="140">
+                        <!-- Sunlight Window Frame -->
+                        <Border CornerRadius="12" Margin="6,8,6,0" BorderBrush="{ThemeResource MiCardBorderBrush}" BorderThickness="1">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
+                                    <GradientStop Color="#CFE9FF" Offset="0" />
+                                    <GradientStop Color="#F6FAFF" Offset="1" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <Grid>
+                                <Border Height="2" VerticalAlignment="Center" Background="#66FFFFFF" />
+                                <Border Width="2" HorizontalAlignment="Center" Background="#66FFFFFF" />
+                            </Grid>
+                        </Border>
+                        <!-- Curtain Track Rail -->
+                        <Border Height="6" VerticalAlignment="Top" CornerRadius="3" Background="{ThemeResource MiTextMutedBrush}" />
+                        <!-- Left & Right Animated Drapes -->
+                        <Border
+                            x:Name="LeftDrape"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Stretch"
+                            Margin="4,6,0,0"
+                            Width="60"
+                            CornerRadius="4,0,8,4"
+                            Background="#7B7CEB"
+                            Opacity="0.92" />
+                        <Border
+                            x:Name="RightDrape"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Stretch"
+                            Margin="0,6,4,0"
+                            Width="60"
+                            CornerRadius="0,4,4,8"
+                            Background="#7B7CEB"
+                            Opacity="0.92" />
+                        <Border
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            CornerRadius="12"
+                            Padding="12,5"
+                            Background="#CC1A1D24">
+                            <TextBlock x:Name="CurtainCenterLabel" FontSize="13" FontWeight="SemiBold" Foreground="#FFFFFF" />
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <StackPanel Spacing="6">
+                    <Grid>
+                        <TextBlock Text="开合比例" FontSize="13" FontWeight="SemiBold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                        <TextBlock x:Name="CurtainDialogReadout" HorizontalAlignment="Right" FontSize="13" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                    </Grid>
+                    <Slider x:Name="DialogCurtainSlider" Minimum="0" Maximum="100" ValueChanged="DialogCurtainSlider_ValueChanged" />
+                </StackPanel>
+
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Button Grid.Column="0" HorizontalAlignment="Stretch" CornerRadius="14" Padding="0,10" Content="全开 100%" Click="CurtainFullOpen_Click" />
+                    <Button Grid.Column="1" HorizontalAlignment="Stretch" CornerRadius="14" Padding="0,10" Content="半开 50%" Click="CurtainHalf_Click" />
+                    <Button Grid.Column="2" HorizontalAlignment="Stretch" CornerRadius="14" Padding="0,10" Content="全关 0%" Click="CurtainClose_Click" />
+                </Grid>
+            </StackPanel>
+
+            <!-- 4. AIR PURIFIER PANEL -->
+            <StackPanel x:Name="PurifierPanel" Spacing="16" Visibility="Collapsed">
+                <Border CornerRadius="20" Padding="20" Background="{ThemeResource MiSubtleSurfaceBrush}">
+                    <StackPanel HorizontalAlignment="Center" Spacing="4">
+                        <TextBlock Text="室内 PM2.5" FontSize="12" HorizontalAlignment="Center" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                        <TextBlock x:Name="PurifierPmText" FontSize="44" FontWeight="Bold" HorizontalAlignment="Center" Foreground="{ThemeResource MiBrandBrush}" />
+                        <TextBlock x:Name="PurifierGradeText" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                    </StackPanel>
+                </Border>
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="PurifierAutoBtn" Grid.Column="0" HorizontalAlignment="Stretch" CornerRadius="14" Padding="0,10" Content="自动" Tag="Auto" Click="PurifierMode_Click" />
+                    <Button x:Name="PurifierSleepBtn" Grid.Column="1" HorizontalAlignment="Stretch" CornerRadius="14" Padding="0,10" Content="睡眠静音" Tag="Sleep" Click="PurifierMode_Click" />
+                    <Button x:Name="PurifierStrongBtn" Grid.Column="2" HorizontalAlignment="Stretch" CornerRadius="14" Padding="0,10" Content="强力净化" Tag="Strong" Click="PurifierMode_Click" />
+                </Grid>
+            </StackPanel>
+
+            <!-- 5. ROBOT VACUUM PANEL -->
+            <StackPanel x:Name="VacuumPanel" Spacing="16" Visibility="Collapsed">
+                <Border CornerRadius="20" Padding="16" Background="{ThemeResource MiSubtleSurfaceBrush}">
+                    <Grid RowSpacing="10">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="106" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <!-- Stylized Floor Plan Sketch -->
+                        <Grid Grid.Row="0" ColumnSpacing="6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.4*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="0.9*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" CornerRadius="10" Background="#2428C4A0" BorderBrush="#6628C4A0" BorderThickness="1">
+                                <TextBlock Text="客厅" FontSize="11" Margin="8,6" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                            </Border>
+                            <Border Grid.Column="1" CornerRadius="10" Background="#243B82F6" BorderBrush="#663B82F6" BorderThickness="1">
+                                <TextBlock Text="主卧" FontSize="11" Margin="8,6" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                            </Border>
+                            <Border Grid.Column="2" CornerRadius="10" Background="#246366F1" BorderBrush="#666366F1" BorderThickness="1">
+                                <TextBlock Text="书房" FontSize="11" Margin="8,6" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                            </Border>
+                        </Grid>
+
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" HorizontalAlignment="Center">
+                                <TextBlock x:Name="VacuumStatusText" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                <TextBlock Text="当前状态" FontSize="11" HorizontalAlignment="Center" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" HorizontalAlignment="Center">
+                                <TextBlock x:Name="VacuumAreaText" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                <TextBlock Text="清扫面积" FontSize="11" HorizontalAlignment="Center" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" HorizontalAlignment="Center">
+                                <TextBlock x:Name="VacuumBatteryText" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                                <TextBlock Text="剩余电量" FontSize="11" HorizontalAlignment="Center" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="VacuumDialogCleanBtn" Grid.Column="0" HorizontalAlignment="Stretch" Style="{StaticResource MiPrimaryPillButtonStyle}" Content="开始全屋清扫" Click="VacuumDialogClean_Click" />
+                    <Button Grid.Column="1" HorizontalAlignment="Stretch" CornerRadius="18" Padding="0,9" Content="返回基站充电" Click="VacuumDialogDock_Click" />
+                </Grid>
+            </StackPanel>
+
+            <!-- 6. MEDIA / SPEAKER / TV PANEL -->
+            <StackPanel x:Name="MediaPanel" Spacing="16" Visibility="Collapsed">
+                <Border CornerRadius="20" Padding="20" Background="{ThemeResource MiSubtleSurfaceBrush}">
+                    <StackPanel Spacing="12">
+                        <TextBlock x:Name="MediaTrackTitle" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        <StackPanel Orientation="Horizontal" Spacing="16" HorizontalAlignment="Center">
+                            <Button Style="{StaticResource MiStepperButtonStyle}" Width="40" Height="40" CornerRadius="20" Click="MediaPlayToggle_Click">
+                                <FontIcon x:Name="MediaPlayIcon" Glyph="&#xE768;" FontSize="16" />
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+                <StackPanel Spacing="6">
+                    <Grid>
+                        <TextBlock Text="音量" FontSize="13" FontWeight="SemiBold" />
+                        <TextBlock x:Name="MediaVolumeReadout" HorizontalAlignment="Right" FontSize="13" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                    </Grid>
+                    <Slider x:Name="DialogVolumeSlider" Minimum="0" Maximum="100" ValueChanged="DialogVolumeSlider_ValueChanged" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- 7. GENERIC SENSOR / LOCK / PLUG / HUMIDIFIER PANEL -->
+            <StackPanel x:Name="GenericInfoPanel" Spacing="14" Visibility="Collapsed">
+                <Border CornerRadius="20" Padding="20" Background="{ThemeResource MiSubtleSurfaceBrush}">
+                    <StackPanel Spacing="6" HorizontalAlignment="Center">
+                        <TextBlock x:Name="GenericPrimaryMetric" FontSize="26" FontWeight="Bold" HorizontalAlignment="Center" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                        <TextBlock x:Name="GenericSecondaryMetric" FontSize="13" HorizontalAlignment="Center" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </Grid>
+
+        <!-- Footer Status Hint -->
+        <Border
+            Grid.Row="2"
+            CornerRadius="12"
+            Padding="12,8"
+            Background="{ThemeResource MiSubtleSurfaceBrush}">
+            <Grid>
+                <TextBlock x:Name="FooterModelText" FontSize="12" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                <TextBlock Text="本地模拟模式" FontSize="11" HorizontalAlignment="Right" Foreground="{ThemeResource MiTextMutedBrush}" />
+            </Grid>
+        </Border>
+    </Grid>
+</ContentDialog>

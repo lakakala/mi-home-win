@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <!-- Brand & Accent -->
+            <Color x:Key="MiBrandColor">#28C4A0</Color>
+            <Color x:Key="MiBrandHoverColor">#20AF8E</Color>
+            <Color x:Key="MiBrandSoftColor">#1A28C4A0</Color>
+
+            <!-- WinUI Control Accent Overrides (Mi Home Brand Green) -->
+            <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#28C4A0" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#20AF8E" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="#1B9A7C" />
+            <SolidColorBrush x:Key="SliderTrackValueFill" Color="#28C4A0" />
+            <SolidColorBrush x:Key="SliderTrackValueFillPointerOver" Color="#20AF8E" />
+            <SolidColorBrush x:Key="SliderTrackValueFillPressed" Color="#1B9A7C" />
+            <SolidColorBrush x:Key="SliderThumbBackground" Color="#28C4A0" />
+            <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="#20AF8E" />
+            <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="#1B9A7C" />
+
+            <!-- Canvas & Surfaces -->
+            <SolidColorBrush x:Key="MiCanvasBrush" Color="#F3F5F8" />
+            <SolidColorBrush x:Key="MiCanvasBorderBrush" Color="#E4E8EE" />
+            <SolidColorBrush x:Key="MiSidebarActiveBrush" Color="#E6F7F3" />
+            <SolidColorBrush x:Key="MiSidebarHoverBrush" Color="#10000000" />
+            <SolidColorBrush x:Key="MiCardActiveBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="MiCardInactiveBrush" Color="#F8FAFC" />
+            <SolidColorBrush x:Key="MiCardBorderBrush" Color="#E6EAF0" />
+            <SolidColorBrush x:Key="MiCardHoverBorderBrush" Color="#CFD6E1" />
+            <SolidColorBrush x:Key="MiPillSurfaceBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="MiSubtleSurfaceBrush" Color="#EDF1F5" />
+            <SolidColorBrush x:Key="MiDividerBrush" Color="#E5E9F0" />
+
+            <!-- Typography -->
+            <SolidColorBrush x:Key="MiTextPrimaryBrush" Color="#181D27" />
+            <SolidColorBrush x:Key="MiTextSecondaryBrush" Color="#647084" />
+            <SolidColorBrush x:Key="MiTextMutedBrush" Color="#94A0B4" />
+
+            <!-- Semantic Accents -->
+            <SolidColorBrush x:Key="MiBrandBrush" Color="#28C4A0" />
+            <SolidColorBrush x:Key="MiBrandSoftBrush" Color="#E6F7F3" />
+            <SolidColorBrush x:Key="MiLightingBrush" Color="#F59E0B" />
+            <SolidColorBrush x:Key="MiLightingSoftBrush" Color="#FFF5E0" />
+            <SolidColorBrush x:Key="MiClimateBrush" Color="#3B82F6" />
+            <SolidColorBrush x:Key="MiClimateSoftBrush" Color="#EBF4FF" />
+            <SolidColorBrush x:Key="MiCurtainBrush" Color="#6366F1" />
+            <SolidColorBrush x:Key="MiCurtainSoftBrush" Color="#EEF0FF" />
+            <SolidColorBrush x:Key="MiSecurityBrush" Color="#EF4444" />
+            <SolidColorBrush x:Key="MiSecuritySoftBrush" Color="#FEECEB" />
+
+            <!-- Power Button Off -->
+            <SolidColorBrush x:Key="MiPowerOffBgBrush" Color="#EEF2F6" />
+            <SolidColorBrush x:Key="MiPowerOffFgBrush" Color="#78849A" />
+
+            <!-- Toast -->
+            <SolidColorBrush x:Key="MiToastBgBrush" Color="#1E2430" />
+            <SolidColorBrush x:Key="MiToastFgBrush" Color="#FFFFFF" />
+        </ResourceDictionary>
+
+        <ResourceDictionary x:Key="Dark">
+            <!-- Brand & Accent -->
+            <Color x:Key="MiBrandColor">#34D4AE</Color>
+            <Color x:Key="MiBrandHoverColor">#2CC29E</Color>
+            <Color x:Key="MiBrandSoftColor">#2434D4AE</Color>
+
+            <!-- WinUI Control Accent Overrides (Mi Home Brand Green Dark) -->
+            <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#34D4AE" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#47DFBA" />
+            <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="#26BD99" />
+            <SolidColorBrush x:Key="SliderTrackValueFill" Color="#34D4AE" />
+            <SolidColorBrush x:Key="SliderTrackValueFillPointerOver" Color="#47DFBA" />
+            <SolidColorBrush x:Key="SliderTrackValueFillPressed" Color="#26BD99" />
+            <SolidColorBrush x:Key="SliderThumbBackground" Color="#34D4AE" />
+            <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="#47DFBA" />
+            <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="#26BD99" />
+
+            <!-- Canvas & Surfaces -->
+            <SolidColorBrush x:Key="MiCanvasBrush" Color="#111419" />
+            <SolidColorBrush x:Key="MiCanvasBorderBrush" Color="#232833" />
+            <SolidColorBrush x:Key="MiSidebarActiveBrush" Color="#2434D4AE" />
+            <SolidColorBrush x:Key="MiSidebarHoverBrush" Color="#14FFFFFF" />
+            <SolidColorBrush x:Key="MiCardActiveBrush" Color="#1C212A" />
+            <SolidColorBrush x:Key="MiCardInactiveBrush" Color="#161A22" />
+            <SolidColorBrush x:Key="MiCardBorderBrush" Color="#282F3D" />
+            <SolidColorBrush x:Key="MiCardHoverBorderBrush" Color="#3B4559" />
+            <SolidColorBrush x:Key="MiPillSurfaceBrush" Color="#1C212A" />
+            <SolidColorBrush x:Key="MiSubtleSurfaceBrush" Color="#232936" />
+            <SolidColorBrush x:Key="MiDividerBrush" Color="#262C38" />
+
+            <!-- Typography -->
+            <SolidColorBrush x:Key="MiTextPrimaryBrush" Color="#F2F5FA" />
+            <SolidColorBrush x:Key="MiTextSecondaryBrush" Color="#9CA6B8" />
+            <SolidColorBrush x:Key="MiTextMutedBrush" Color="#687387" />
+
+            <!-- Semantic Accents -->
+            <SolidColorBrush x:Key="MiBrandBrush" Color="#34D4AE" />
+            <SolidColorBrush x:Key="MiBrandSoftBrush" Color="#2434D4AE" />
+            <SolidColorBrush x:Key="MiLightingBrush" Color="#FBBF24" />
+            <SolidColorBrush x:Key="MiLightingSoftBrush" Color="#2E2513" />
+            <SolidColorBrush x:Key="MiClimateBrush" Color="#60A5FA" />
+            <SolidColorBrush x:Key="MiClimateSoftBrush" Color="#162438" />
+            <SolidColorBrush x:Key="MiCurtainBrush" Color="#818CF8" />
+            <SolidColorBrush x:Key="MiCurtainSoftBrush" Color="#1E2038" />
+            <SolidColorBrush x:Key="MiSecurityBrush" Color="#F87171" />
+            <SolidColorBrush x:Key="MiSecuritySoftBrush" Color="#331B1E" />
+
+            <!-- Power Button Off -->
+            <SolidColorBrush x:Key="MiPowerOffBgBrush" Color="#262D3B" />
+            <SolidColorBrush x:Key="MiPowerOffFgBrush" Color="#8D98AC" />
+
+            <!-- Toast -->
+            <SolidColorBrush x:Key="MiToastBgBrush" Color="#F2F5FA" />
+            <SolidColorBrush x:Key="MiToastFgBrush" Color="#111419" />
+        </ResourceDictionary>
+
+        <ResourceDictionary x:Key="Default">
+            <!-- Mirror Dark for system Default fallback -->
+            <Color x:Key="MiBrandColor">#34D4AE</Color>
+            <Color x:Key="MiBrandHoverColor">#2CC29E</Color>
+            <Color x:Key="MiBrandSoftColor">#2434D4AE</Color>
+
+            <SolidColorBrush x:Key="MiCanvasBrush" Color="#111419" />
+            <SolidColorBrush x:Key="MiCanvasBorderBrush" Color="#232833" />
+            <SolidColorBrush x:Key="MiSidebarActiveBrush" Color="#2434D4AE" />
+            <SolidColorBrush x:Key="MiSidebarHoverBrush" Color="#14FFFFFF" />
+            <SolidColorBrush x:Key="MiCardActiveBrush" Color="#1C212A" />
+            <SolidColorBrush x:Key="MiCardInactiveBrush" Color="#161A22" />
+            <SolidColorBrush x:Key="MiCardBorderBrush" Color="#282F3D" />
+            <SolidColorBrush x:Key="MiCardHoverBorderBrush" Color="#3B4559" />
+            <SolidColorBrush x:Key="MiPillSurfaceBrush" Color="#1C212A" />
+            <SolidColorBrush x:Key="MiSubtleSurfaceBrush" Color="#232936" />
+            <SolidColorBrush x:Key="MiDividerBrush" Color="#262C38" />
+
+            <SolidColorBrush x:Key="MiTextPrimaryBrush" Color="#F2F5FA" />
+            <SolidColorBrush x:Key="MiTextSecondaryBrush" Color="#9CA6B8" />
+            <SolidColorBrush x:Key="MiTextMutedBrush" Color="#687387" />
+
+            <SolidColorBrush x:Key="MiBrandBrush" Color="#34D4AE" />
+            <SolidColorBrush x:Key="MiBrandSoftBrush" Color="#2434D4AE" />
+            <SolidColorBrush x:Key="MiLightingBrush" Color="#FBBF24" />
+            <SolidColorBrush x:Key="MiLightingSoftBrush" Color="#2E2513" />
+            <SolidColorBrush x:Key="MiClimateBrush" Color="#60A5FA" />
+            <SolidColorBrush x:Key="MiClimateSoftBrush" Color="#162438" />
+            <SolidColorBrush x:Key="MiCurtainBrush" Color="#818CF8" />
+            <SolidColorBrush x:Key="MiCurtainSoftBrush" Color="#1E2038" />
+            <SolidColorBrush x:Key="MiSecurityBrush" Color="#F87171" />
+            <SolidColorBrush x:Key="MiSecuritySoftBrush" Color="#331B1E" />
+
+            <SolidColorBrush x:Key="MiPowerOffBgBrush" Color="#262D3B" />
+            <SolidColorBrush x:Key="MiPowerOffFgBrush" Color="#8D98AC" />
+
+            <SolidColorBrush x:Key="MiToastBgBrush" Color="#F2F5FA" />
+            <SolidColorBrush x:Key="MiToastFgBrush" Color="#111419" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

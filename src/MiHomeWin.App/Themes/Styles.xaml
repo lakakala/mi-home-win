@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Typography -->
+    <Style x:Key="MiPageTitleStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="24" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{ThemeResource MiTextPrimaryBrush}" />
+    </Style>
+
+    <Style x:Key="MiSectionHeaderStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{ThemeResource MiTextPrimaryBrush}" />
+    </Style>
+
+    <Style x:Key="MiCaptionMutedStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{ThemeResource MiTextSecondaryBrush}" />
+    </Style>
+
+    <!-- Primary Rounded Card Container -->
+    <Style x:Key="MiCardBorderStyle" TargetType="Border">
+        <Setter Property="CornerRadius" Value="20" />
+        <Setter Property="Background" Value="{ThemeResource MiCardActiveBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource MiCardBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="18" />
+    </Style>
+
+    <!-- Environment Metric Pill -->
+    <Style x:Key="MiMetricPillBorderStyle" TargetType="Border">
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="Background" Value="{ThemeResource MiPillSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource MiCardBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="14,10" />
+    </Style>
+
+    <!-- Clean Borderless Icon Button -->
+    <Style x:Key="MiChromeIconButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Width" Value="36" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Foreground" Value="{ThemeResource MiTextPrimaryBrush}" />
+    </Style>
+
+    <!-- Sidebar Nav Item Button -->
+    <Style x:Key="MiSidebarNavButtonStyle" TargetType="Button">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="12,10" />
+        <Setter Property="Height" Value="42" />
+        <Setter Property="Foreground" Value="{ThemeResource MiTextPrimaryBrush}" />
+    </Style>
+
+    <!-- Capsule Filter Button -->
+    <Style x:Key="MiCapsuleButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="{ThemeResource MiPillSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource MiCardBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="18" />
+        <Setter Property="Padding" Value="14,6" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Foreground" Value="{ThemeResource MiTextSecondaryBrush}" />
+    </Style>
+
+    <!-- Primary Brand Action Button -->
+    <Style x:Key="MiPrimaryPillButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="{ThemeResource MiBrandBrush}" />
+        <Setter Property="Foreground" Value="#FFFFFF" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="18" />
+        <Setter Property="Padding" Value="18,9" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+
+    <!-- Subtle Round Stepper Button -->
+    <Style x:Key="MiStepperButtonStyle" TargetType="Button">
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="Background" Value="{ThemeResource MiSubtleSurfaceBrush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="{ThemeResource MiTextPrimaryBrush}" />
+    </Style>
+
+    <!-- Soft Inline Slider -->
+    <Style x:Key="MiInlineSliderStyle" TargetType="Slider">
+        <Setter Property="MinHeight" Value="24" />
+        <Setter Property="Margin" Value="0" />
+        <Setter Property="IsThumbToolTipEnabled" Value="False" />
+    </Style>
+</ResourceDictionary>

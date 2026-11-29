@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="MiHomeWin.App.Views.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="26,22,26,34">
+        <StackPanel MaxWidth="860" HorizontalAlignment="Left" Spacing="20">
+            <StackPanel Spacing="2">
+                <TextBlock Text="设置与家庭管理" Style="{StaticResource MiPageTitleStyle}" />
+                <TextBlock Text="自定义 Win11 原生材质、深浅色主题、卡片密度及模拟家庭数据集" Style="{StaticResource MiCaptionMutedStyle}" />
+            </StackPanel>
+
+            <!-- 1. Home Management Card -->
+            <Border Style="{StaticResource MiCardBorderStyle}">
+                <StackPanel Spacing="14">
+                    <TextBlock Text="家庭切换" Style="{StaticResource MiSectionHeaderStyle}" />
+                    <Grid ColumnSpacing="14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Spacing="2">
+                            <TextBlock Text="当前活动家庭" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                            <TextBlock x:Name="CurrentHomeAddressText" FontSize="12" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                        </StackPanel>
+                        <ComboBox
+                            x:Name="SettingsHomeCombo"
+                            Grid.Column="1"
+                            MinWidth="160"
+                            CornerRadius="12"
+                            DisplayMemberPath="Name"
+                            SelectionChanged="SettingsHomeCombo_SelectionChanged" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- 2. Appearance & Win11 Material Card -->
+            <Border Style="{StaticResource MiCardBorderStyle}">
+                <StackPanel Spacing="18">
+                    <TextBlock Text="外观与 Windows 11 融合" Style="{StaticResource MiSectionHeaderStyle}" />
+
+                    <!-- Theme -->
+                    <Grid>
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="应用配色主题" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                            <TextBlock Text="自由切换米家 iPad 经典浅色与桌面深色中控台" FontSize="12" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                        </StackPanel>
+                        <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="6">
+                            <Button x:Name="ThemeLightBtn" Content="浅色经典" CornerRadius="14" Padding="14,6" Click="ThemeLight_Click" />
+                            <Button x:Name="ThemeDarkBtn" Content="深色中控" CornerRadius="14" Padding="14,6" Click="ThemeDark_Click" />
+                            <Button x:Name="ThemeSystemBtn" Content="跟随系统" CornerRadius="14" Padding="14,6" Click="ThemeSystem_Click" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Border Height="1" Background="{ThemeResource MiDividerBrush}" />
+
+                    <!-- Backdrop -->
+                    <Grid>
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="窗口背景材质" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                            <TextBlock Text="作用于 Win11 顶部标题栏与左侧导航栏的原生系统材质" FontSize="12" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                        </StackPanel>
+                        <ComboBox
+                            x:Name="BackdropCombo"
+                            HorizontalAlignment="Right"
+                            MinWidth="170"
+                            CornerRadius="12"
+                            SelectionChanged="BackdropCombo_SelectionChanged">
+                            <ComboBoxItem Content="Mica 云母（推荐）" Tag="Mica" />
+                            <ComboBoxItem Content="Mica Alt 增强云母" Tag="MicaAlt" />
+                            <ComboBoxItem Content="Acrylic 亚克力" Tag="Acrylic" />
+                            <ComboBoxItem Content="纯色极简背景" Tag="Solid" />
+                        </ComboBox>
+                    </Grid>
+
+                    <Border Height="1" Background="{ThemeResource MiDividerBrush}" />
+
+                    <!-- Card Density -->
+                    <Grid>
+                        <StackPanel Spacing="2">
+                            <TextBlock Text="设备卡片布局密度" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                            <TextBlock Text="在 iPad 舒展留白与桌面高密度看板之间切换" FontSize="12" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                        </StackPanel>
+                        <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="6">
+                            <Button x:Name="DensityComfortBtn" Content="舒适 (iPad 标准)" CornerRadius="14" Padding="14,6" Click="DensityComfort_Click" />
+                            <Button x:Name="DensityCompactBtn" Content="紧凑 (高密度)" CornerRadius="14" Padding="14,6" Click="DensityCompact_Click" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- 3. Mock Data & Future Mi Home API Architecture Card -->
+            <Border Style="{StaticResource MiCardBorderStyle}">
+                <StackPanel Spacing="14">
+                    <TextBlock Text="离线演示模式与后续扩展" Style="{StaticResource MiSectionHeaderStyle}" />
+                    <TextBlock
+                        Text="当前客户端运行在纯前端模拟模式（MockSmartHomeDataService），暂未连接小米账号或局域网设备。底层已通过 ISmartHomeDataService 解耦数据源，未来接入米家云端协议或本地 MiIO / Matter 网关时无需重写任何 XAML 页面。"
+                        FontSize="12.5"
+                        TextWrapping="Wrap"
+                        Foreground="{ThemeResource MiTextSecondaryBrush}" />
+
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Button
+                            Style="{StaticResource MiPrimaryPillButtonStyle}"
+                            Click="ResetSimulation_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE72C;" FontSize="13" />
+                                <TextBlock Text="重置当前家庭模拟状态" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>
