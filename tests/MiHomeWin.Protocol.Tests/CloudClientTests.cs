@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json.Nodes;
 using MiHomeWin.Protocol.Cloud;
@@ -88,6 +89,12 @@ public sealed class CloudClientTests
         return resp;
     }
 
+    private static readonly byte[] SamplePngBytes =
+    [
+        0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+        0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52
+    ];
+
     [Fact]
     public async Task QrLoginSession_CompletesThreeStepFlowIncludingRedirectCookieCapture()
     {
@@ -99,8 +106,18 @@ public sealed class CloudClientTests
                 return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
                 {
                     Content = new StringContent(
-                        """&&&START&&&{"code":0,"qr":"https://account.xiaomi.com/pass/qr/login?ticket=lp_1","lp":"https://c3.lp.account.xiaomi.com/lp/s?k=lp_1","loginUrl":"https://c3.account.xiaomi.com/login","timeout":300}""")
+                        """&&&START&&&{"code":0,"qr":"https://account.xiaomi.com/pass/qr/login?ticket=lp_1&_qrsize=0&_hasLogo=false","lp":"https://c3.lp.account.xiaomi.com/lp/s?k=lp_1","loginUrl":"https://c3.account.xiaomi.com/longPolling/login?ticket=lp_1","timeout":300}""")
                 });
+            }
+
+            if (url.Contains("/pass/qr/login", StringComparison.Ordinal))
+            {
+                var imgResp = new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new ByteArrayContent(SamplePngBytes)
+                };
+                imgResp.Content.Headers.ContentType = new MediaTypeHeaderValue("image/png") { CharSet = "UTF-8" };
+                return Task.FromResult(imgResp);
             }
 
             if (url.Contains("/lp/s?k=lp_1", StringComparison.Ordinal))
@@ -127,7 +144,11 @@ public sealed class CloudClientTests
         });
 
         using var session = await MiQrLoginSession.BeginAsync("sg", handler);
-        Assert.Equal("https://account.xiaomi.com/pass/qr/login?ticket=lp_1", session.QrContent);
+        Assert.Equal("https://account.xiaomi.com/pass/qr/login?ticket=lp_1&_qrsize=0&_hasLogo=false", session.QrImageUrl);
+        Assert.Equal("https://c3.account.xiaomi.com/longPolling/login?ticket=lp_1", session.LoginUrl);
+
+        var qrImage = await session.DownloadQrImageAsync();
+        Assert.Equal(SamplePngBytes, qrImage);
 
         var status = await session.PollAsync(TimeSpan.FromSeconds(5));
         Assert.Equal(QrLoginStatus.Confirmed, status);
@@ -135,6 +156,119 @@ public sealed class CloudClientTests
         Assert.Equal("REAL_SVC_TOKEN_999", session.Credentials.ServiceToken);
         Assert.Equal("sg", session.Credentials.Country);
         Assert.True(session.Credentials.IsValid);
+    }
+
+    [Fact]
+    public async Task QrLoginSession_DownloadQrImageAsync_FollowsRedirectsAndReturnsPngBytes()
+    {
+        var handler = new StubHttpHandler((req, _) =>
+        {
+            var url = req.RequestUri!.ToString();
+            if (url.Contains("/longPolling/loginUrl", StringComparison.Ordinal))
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(
+                        """&&&START&&&{"code":0,"qr":"https://account.xiaomi.com/pass/qr/login?ticket=lp_redir","lp":"https://c3.lp.account.xiaomi.com/lp/s?k=lp_redir","loginUrl":"https://c3.account.xiaomi.com/login","timeout":300}""")
+                });
+            }
+
+            if (url.Contains("ticket=lp_redir", StringComparison.Ordinal))
+            {
+                var redirect = new HttpResponseMessage(HttpStatusCode.Found);
+                redirect.Headers.Location = new Uri("https://cdn.account.xiaomi.com/qr/lp_redir.png");
+                return Task.FromResult(redirect);
+            }
+
+            if (url.Contains("/qr/lp_redir.png", StringComparison.Ordinal))
+            {
+                var imgResp = new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new ByteArrayContent(SamplePngBytes)
+                };
+                imgResp.Content.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+                return Task.FromResult(imgResp);
+            }
+
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+        });
+
+        using var session = await MiQrLoginSession.BeginAsync("cn", handler);
+        var bytes = await session.DownloadQrImageAsync();
+        Assert.Equal(SamplePngBytes, bytes);
+    }
+
+    [Fact]
+    public async Task QrLoginSession_DownloadQrImageAsync_AcceptsOctetStreamWithValidPngMagic()
+    {
+        var handler = new StubHttpHandler((req, _) =>
+        {
+            var url = req.RequestUri!.ToString();
+            if (url.Contains("/longPolling/loginUrl", StringComparison.Ordinal))
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(
+                        """&&&START&&&{"code":0,"qr":"https://account.xiaomi.com/pass/qr/login?ticket=lp_bin","lp":"https://c3.lp.account.xiaomi.com/lp/s?k=lp_bin","loginUrl":"https://c3.account.xiaomi.com/login","timeout":300}""")
+                });
+            }
+
+            var imgResp = new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new ByteArrayContent(SamplePngBytes)
+            };
+            imgResp.Content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+            return Task.FromResult(imgResp);
+        });
+
+        using var session = await MiQrLoginSession.BeginAsync("cn", handler);
+        var bytes = await session.DownloadQrImageAsync();
+        Assert.Equal(SamplePngBytes, bytes);
+    }
+
+    [Fact]
+    public async Task QrLoginSession_DownloadQrImageAsync_ThrowsOnHttpErrorOrNonImageBody()
+    {
+        var call = 0;
+        var handler = new StubHttpHandler((req, _) =>
+        {
+            var url = req.RequestUri!.ToString();
+            if (url.Contains("/longPolling/loginUrl", StringComparison.Ordinal))
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(
+                        """&&&START&&&{"code":0,"qr":"https://account.xiaomi.com/pass/qr/login?ticket=lp_bad","lp":"https://c3.lp.account.xiaomi.com/lp/s?k=lp_bad","loginUrl":"https://c3.account.xiaomi.com/login","timeout":300}""")
+                });
+            }
+
+            call++;
+            if (call == 1)
+            {
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.InternalServerError));
+            }
+
+            if (call == 2)
+            {
+                var htmlResp = new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent("<html><body>error</body></html>", Encoding.UTF8, "text/html")
+                };
+                return Task.FromResult(htmlResp);
+            }
+
+            var emptyImg = new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new ByteArrayContent([])
+            };
+            emptyImg.Content.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+            return Task.FromResult(emptyImg);
+        });
+
+        using var session = await MiQrLoginSession.BeginAsync("cn", handler);
+        await Assert.ThrowsAsync<MiHomeException>(() => session.DownloadQrImageAsync());
+        await Assert.ThrowsAsync<MiHomeException>(() => session.DownloadQrImageAsync());
+        await Assert.ThrowsAsync<MiHomeException>(() => session.DownloadQrImageAsync());
     }
 
     [Fact]

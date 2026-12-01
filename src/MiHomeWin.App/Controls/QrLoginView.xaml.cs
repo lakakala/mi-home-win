@@ -16,7 +16,7 @@ public sealed partial class QrLoginView : UserControl
     private CancellationTokenSource? _flowCts;
     private readonly DispatcherTimer _countdownTimer;
     private DateTimeOffset _expiresAt;
-    private string _currentQrUrl = string.Empty;
+    private string _currentLoginUrl = string.Empty;
     private bool _isInitializingCombo = true;
     private bool _isActive;
 
@@ -89,8 +89,9 @@ public sealed partial class QrLoginView : UserControl
         var ct = cts.Token;
 
         _countdownTimer.Stop();
-        _currentQrUrl = string.Empty;
+        _currentLoginUrl = string.Empty;
         CopyLinkBtn.IsEnabled = false;
+        QrImage.Source = null;
         QrImage.Visibility = Visibility.Collapsed;
         ExpiredOverlay.Visibility = Visibility.Collapsed;
         LoadingOverlay.Visibility = Visibility.Visible;
@@ -103,11 +104,18 @@ public sealed partial class QrLoginView : UserControl
             using var session = await MiQrLoginSession.BeginAsync(SelectedCountry, cancellationToken: ct);
             if (ct.IsCancellationRequested) return;
 
-            _currentQrUrl = session.QrContent;
-            QrImage.Source = QrBitmapHelper.CreateQrBitmap(session.QrContent);
+            LoadingOverlayText.Text = "正在加载二维码图片...";
+            var qrImageBytes = await session.DownloadQrImageAsync(ct);
+            if (ct.IsCancellationRequested) return;
+
+            var qrBitmap = await QrBitmapHelper.CreateBitmapFromBytesAsync(qrImageBytes);
+            if (ct.IsCancellationRequested) return;
+
+            _currentLoginUrl = session.LoginUrl;
+            QrImage.Source = qrBitmap;
             QrImage.Visibility = Visibility.Visible;
             LoadingOverlay.Visibility = Visibility.Collapsed;
-            CopyLinkBtn.IsEnabled = true;
+            CopyLinkBtn.IsEnabled = !string.IsNullOrWhiteSpace(_currentLoginUrl);
 
             _expiresAt = DateTimeOffset.Now.AddSeconds(session.TimeoutSeconds);
             UpdateCountdownLabel();
@@ -151,7 +159,7 @@ public sealed partial class QrLoginView : UserControl
                 }
             }
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             // Cancelled due to refresh, region switch, or unload.
         }
@@ -209,9 +217,9 @@ public sealed partial class QrLoginView : UserControl
 
     private void CopyLink_Click(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrEmpty(_currentQrUrl)) return;
+        if (string.IsNullOrEmpty(_currentLoginUrl)) return;
         var pkg = new DataPackage();
-        pkg.SetText(_currentQrUrl);
+        pkg.SetText(_currentLoginUrl);
         Clipboard.SetContent(pkg);
         StatusText.Text = "已复制登录链接到剪贴板，可在手机浏览器打开确认";
     }

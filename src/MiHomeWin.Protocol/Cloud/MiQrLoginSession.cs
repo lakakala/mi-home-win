@@ -7,10 +7,11 @@ namespace MiHomeWin.Protocol.Cloud;
 
 /// <summary>
 /// Xiaomi Account QR code login session matching com.xiaomi.accountsdk XMPassport
-/// (getQRLoginUrl / loginByLongPolling) and miio-cpp QrLogin:
-///   1. GET https://account.xiaomi.com/longPolling/loginUrl?sid=xiaomiio -> {qr, lp, loginUrl, timeout}
-///   2. GET &lt;lp&gt; (server holds up to 300s until phone scans &amp; confirms) -> {userId, ssecurity, location, ...}
-///   3. GET &lt;location&gt; (sts.api.io.mi.com) -> Set-Cookie: serviceToken
+/// (getQRLoginUrl / loginByLongPolling):
+///   1. GET https://account.xiaomi.com/longPolling/loginUrl?sid=xiaomiio -> {qr (PNG image URL), lp, loginUrl, timeout}
+///   2. GET &lt;qr&gt; -> official Xiaomi QR code PNG image bytes to display directly
+///   3. GET &lt;lp&gt; (server holds up to 300s until phone scans &amp; confirms) -> {userId, ssecurity, location, ...}
+///   4. GET &lt;location&gt; (sts.api.io.mi.com) -> Set-Cookie: serviceToken
 /// </summary>
 public sealed class MiQrLoginSession : IDisposable
 {
@@ -23,8 +24,16 @@ public sealed class MiQrLoginSession : IDisposable
     private readonly Dictionary<string, string> _cookies = new(StringComparer.Ordinal);
     private bool _disposed;
 
-    public string QrContent { get; private set; } = string.Empty;
+    /// <summary>
+    /// Direct URL to the official QR code PNG image rendered by Xiaomi Account servers (<c>qr</c>).
+    /// </summary>
+    public string QrImageUrl { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Mobile login confirmation URL opened after scanning (<c>loginUrl</c>).
+    /// </summary>
     public string LoginUrl { get; private set; } = string.Empty;
+
     public string LongPollUrl { get; private set; } = string.Empty;
     public int TimeoutSeconds { get; private set; } = 300;
     public MiCloudCredentials Credentials { get; private set; } = new();
@@ -65,7 +74,7 @@ public sealed class MiQrLoginSession : IDisposable
             using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeoutCts.CancelAfter(TimeSpan.FromSeconds(15));
 
-            var (status, body) = await session.SendGetWithRedirectsAsync(LoginUrlEndpoint, timeoutCts.Token)
+            var (status, body, _) = await session.SendGetWithRedirectsAsync(LoginUrlEndpoint, timeoutCts.Token)
                 .ConfigureAwait(false);
 
             if (status != HttpStatusCode.OK)
@@ -83,19 +92,24 @@ public sealed class MiQrLoginSession : IDisposable
             }
 
             session.LongPollUrl = GetString(root, "lp");
-            session.QrContent = GetString(root, "qr");
+            session.QrImageUrl = GetString(root, "qr");
             session.LoginUrl = GetString(root, "loginUrl");
             if (TryGetInt(root, "timeout", out var timeoutSec) && timeoutSec > 0)
             {
                 session.TimeoutSeconds = timeoutSec;
             }
 
-            if (string.IsNullOrEmpty(session.LongPollUrl) || string.IsNullOrEmpty(session.QrContent))
+            if (string.IsNullOrEmpty(session.LongPollUrl) || string.IsNullOrEmpty(session.QrImageUrl))
             {
                 throw new MiHomeException($"QR login URL response missing lp/qr: {unwrapped}");
             }
 
             return session;
+        }
+        catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            session.Dispose();
+            throw new MiHomeNetworkException("Starting QR login session timed out.", ex);
         }
         catch (Exception ex) when (ex is not MiHomeException and not OperationCanceledException)
         {
@@ -106,6 +120,49 @@ public sealed class MiQrLoginSession : IDisposable
         {
             session.Dispose();
             throw;
+        }
+    }
+
+    /// <summary>
+    /// Downloads the official QR code image bytes from <see cref="QrImageUrl"/> using this session's
+    /// HTTP client, cookies, and redirect handling.
+    /// </summary>
+    public async Task<byte[]> DownloadQrImageAsync(CancellationToken cancellationToken = default)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (string.IsNullOrWhiteSpace(QrImageUrl))
+        {
+            throw new MiHomeException("DownloadQrImageAsync called before BeginAsync.");
+        }
+
+        try
+        {
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeoutCts.CancelAfter(TimeSpan.FromSeconds(15));
+
+            var (status, body, contentType) = await SendGetWithRedirectsAsync(QrImageUrl, timeoutCts.Token)
+                .ConfigureAwait(false);
+
+            if (status != HttpStatusCode.OK)
+            {
+                throw new MiHomeException($"QR image download failed: HTTP {(int)status}");
+            }
+
+            if (!IsValidImagePayload(contentType, body))
+            {
+                throw new MiHomeException(
+                    $"QR image response is not a valid image (Content-Type: {contentType ?? "unknown"}, {body.Length} bytes).");
+            }
+
+            return body;
+        }
+        catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new MiHomeNetworkException("Downloading QR code image timed out.", ex);
+        }
+        catch (Exception ex) when (ex is not MiHomeException and not OperationCanceledException)
+        {
+            throw new MiHomeNetworkException($"Failed to download QR code image: {ex.Message}", ex);
         }
     }
 
@@ -130,7 +187,7 @@ public sealed class MiQrLoginSession : IDisposable
         byte[] body;
         try
         {
-            (status, body) = await SendGetWithRedirectsAsync(LongPollUrl, pollCts.Token).ConfigureAwait(false);
+            (status, body, _) = await SendGetWithRedirectsAsync(LongPollUrl, pollCts.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -250,7 +307,7 @@ public sealed class MiQrLoginSession : IDisposable
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeoutCts.CancelAfter(TimeSpan.FromSeconds(15));
 
-        var (status, _) = await SendGetWithRedirectsAsync(location, timeoutCts.Token).ConfigureAwait(false);
+        var (status, _, _) = await SendGetWithRedirectsAsync(location, timeoutCts.Token).ConfigureAwait(false);
 
         if (_cookies.TryGetValue("serviceToken", out var st) && !string.IsNullOrEmpty(st))
         {
@@ -265,7 +322,7 @@ public sealed class MiQrLoginSession : IDisposable
         throw new MiHomeAuthException($"No serviceToken cookie returned by sts exchange (HTTP {(int)status}).");
     }
 
-    private async Task<(HttpStatusCode Status, byte[] Body)> SendGetWithRedirectsAsync(
+    private async Task<(HttpStatusCode Status, byte[] Body, string? ContentType)> SendGetWithRedirectsAsync(
         string url,
         CancellationToken cancellationToken)
     {
@@ -299,10 +356,67 @@ public sealed class MiQrLoginSession : IDisposable
             }
 
             var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
-            return (response.StatusCode, bytes);
+            var contentType = response.Content.Headers.ContentType?.MediaType;
+            return (response.StatusCode, bytes, contentType);
         }
 
         throw new MiHomeNetworkException("Too many redirects during Xiaomi account request.");
+    }
+
+    internal static bool IsValidImagePayload(string? contentType, byte[] body)
+    {
+        if (body.Length == 0)
+        {
+            return false;
+        }
+
+        if (!string.IsNullOrWhiteSpace(contentType)
+            && contentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return HasKnownImageMagic(body);
+    }
+
+    private static bool HasKnownImageMagic(ReadOnlySpan<byte> body)
+    {
+        // PNG: 89 50 4E 47 0D 0A 1A 0A
+        if (body.Length >= 8
+            && body[0] == 0x89 && body[1] == 0x50 && body[2] == 0x4E && body[3] == 0x47
+            && body[4] == 0x0D && body[5] == 0x0A && body[6] == 0x1A && body[7] == 0x0A)
+        {
+            return true;
+        }
+
+        // JPEG: FF D8 FF
+        if (body.Length >= 3 && body[0] == 0xFF && body[1] == 0xD8 && body[2] == 0xFF)
+        {
+            return true;
+        }
+
+        // GIF: GIF8
+        if (body.Length >= 6
+            && body[0] == (byte)'G' && body[1] == (byte)'I' && body[2] == (byte)'F' && body[3] == (byte)'8')
+        {
+            return true;
+        }
+
+        // WebP: RIFF....WEBP
+        if (body.Length >= 12
+            && body[0] == (byte)'R' && body[1] == (byte)'I' && body[2] == (byte)'F' && body[3] == (byte)'F'
+            && body[8] == (byte)'W' && body[9] == (byte)'E' && body[10] == (byte)'B' && body[11] == (byte)'P')
+        {
+            return true;
+        }
+
+        // BMP: BM
+        if (body.Length >= 2 && body[0] == (byte)'B' && body[1] == (byte)'M')
+        {
+            return true;
+        }
+
+        return false;
     }
 
     private void CaptureSetCookies(HttpResponseMessage response)
