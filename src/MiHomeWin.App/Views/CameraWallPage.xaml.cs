@@ -47,8 +47,12 @@ public sealed partial class CameraWallPage : Page
     private void Shell_HomeDatasetChanged(object? sender, EventArgs e)
     {
         if (!IsLoaded) return;
-        RenderCameraStage();
-        RenderInspector();
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (!IsLoaded) return;
+            RenderCameraStage();
+            RenderInspector();
+        });
     }
 
     private void Vm_PropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -160,7 +164,13 @@ public sealed partial class CameraWallPage : Page
     private void RenderInspector()
     {
         var cam = Vm.SelectedCamera;
-        if (cam is null) return;
+        if (cam is null)
+        {
+            SelectedCamTitle.Text = "暂无云端摄像机设备";
+            SelectedCamModel.Text = "当前家庭下未发现摄像机设备";
+            CameraEventsStack.Children.Clear();
+            return;
+        }
 
         SelectedCamTitle.Text = $"{cam.Name} · {cam.RoomName}";
         SelectedCamModel.Text = $"{cam.ModelName} ({cam.ResolutionBadge})";

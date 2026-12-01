@@ -1,4 +1,7 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using MiHomeWin.Core.Models;
+using MiHomeWin.Protocol.Cloud;
 
 namespace MiHomeWin.Core.Services;
 
@@ -13,13 +16,56 @@ public sealed class HomeDataset
     public required List<ActivityLogEntry> InitialLogs { get; init; }
 }
 
+public enum DeviceControlKind
+{
+    Power,
+    Brightness,
+    ColorTemperature,
+    LightPreset,
+    TargetTemperature,
+    AcMode,
+    FanSpeed,
+    PurifierMode,
+    CurtainPosition,
+    VacuumStart,
+    VacuumPause,
+    VacuumDock,
+    SpeakerPlayPause,
+    Volume
+}
+
+public sealed record DeviceControlRequest(
+    SmartDevice Device,
+    DeviceControlKind Kind,
+    object? Value = null);
+
 /// <summary>
-/// Data contract for smart home state and mock/real backend adapters.
-/// Future Mi Home cloud or local MiIO integrations only need to implement this interface.
+/// Cloud-only data and device control contract backed by the native Xiaomi Cloud protocol.
 /// </summary>
 public interface ISmartHomeDataService
 {
-    IReadOnlyList<SmartHome> GetHomes();
-    HomeDataset LoadHomeDataset(string homeId);
-    int ApplyActions(IEnumerable<SceneAction> actions, IEnumerable<SmartDevice> devices);
+    bool IsConnected { get; }
+    MiCloudCredentials? CurrentCredentials { get; }
+
+    void ConfigureCredentials(MiCloudCredentials credentials);
+    void Disconnect();
+
+    Task<IReadOnlyList<SmartHome>> GetHomesAsync(CancellationToken cancellationToken = default);
+    Task<HomeDataset> LoadHomeDatasetAsync(string homeId, CancellationToken cancellationToken = default);
+    Task RefreshDeviceStatesAsync(IEnumerable<SmartDevice> devices, CancellationToken cancellationToken = default);
+    Task<bool> SendDeviceCommandAsync(DeviceControlRequest request, CancellationToken cancellationToken = default);
+    Task<bool> ExecuteSceneAsync(SmartScene scene, CancellationToken cancellationToken = default);
+
+    Task<JsonDocument?> ReadRawMiotPropertyAsync(
+        string did,
+        ushort siid,
+        ushort piid,
+        CancellationToken cancellationToken = default);
+
+    Task<JsonDocument?> WriteRawMiotPropertyAsync(
+        string did,
+        ushort siid,
+        ushort piid,
+        JsonNode? value,
+        CancellationToken cancellationToken = default);
 }

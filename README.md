@@ -1,27 +1,28 @@
-# MiHomeWin — 米家 Windows 11 原生客户端（iPad 风格纯界面原型）
+# MiHomeWin — 米家 Windows 11 原生客户端（纯云端原生协议版）
 
-基于 **iPad 版米家（Mi Home）** 大屏横屏交互逻辑与视觉美学构建的 **Windows 11 原生桌面应用**。使用 **C# + WinUI 3（Windows App SDK 1.8）+ .NET 10** 开发，以非打包（Unpackaged）+ 内置运行时模式直接运行，深度融合 Win11 原生 Mica 材质、无边框标题栏与米家大圆角卡片体验。
-
-> 当前版本为**纯前端界面 + 本地内存状态模拟版**，暂未接入真实米家云端或局域网设备；数据层已通过 `ISmartHomeDataService` 解耦，便于后续接入真实 MiIO / 米家协议。
+基于 **iPad 版米家（Mi Home）** 大屏横屏交互逻辑与视觉美学构建的 **Windows 11 原生桌面应用**。使用 **C# + WinUI 3（Windows App SDK 1.8）+ .NET 10** 开发，内置纯托管原生重新实现的**小米米家云端协议栈（`MiHomeWin.Protocol`）**，通过米家 App 扫码登录后即可直接同步并控制真实家庭与智能设备。
 
 ## 核心特性
 
+- **原生零第三方加密依赖的米家云端协议栈（`MiHomeWin.Protocol`）**：
+  - **米家 App 扫码登录**：`account.xiaomi.com/longPolling/loginUrl` 获取二维码 → `lp` 长轮询（最长 300s，支持实时取消）→ `sts` 重定向交换 `serviceToken`。
+  - **ENCRYPT-RC4 线级兼容签名与加解密**：`nonce`、`SHA256 signed_nonce`、`SHA1 rc4_hash__` / `signature`、RC4 密钥流预热丢弃 1024 字节加密及响应解密（支持透明 GZIP 解压）。
+  - **云端业务与 MIoT-Spec 控制**：多家庭与房间拉取（`/v2/homeroom/gethome`）、自动翻页设备列表（`/v2/home/device_list_page`）、MIoT-Spec 批量属性读写（`/miotspec/prop/get` & `/miotspec/prop/set`）、动作调用（`/miotspec/action`）、设备 RPC 中继（`/home/rpc/<did>`）与 `miot-spec.org` 模型解析缓存。
+- **凭据安全续期**：使用 Windows DPAPI（`DataProtectionScope.CurrentUser`）加密保存登录凭据，重启客户端免扫码自动恢复云端会话；令牌过期时自动引导重新扫码。
 - **Win11 原生视觉融合**：无边框自定义标题栏、原生 `Mica / Mica Alt / Acrylic / 纯色` 窗口材质切换、可折叠左侧导航栏、浅色经典与深色中控双主题无缝切换。
-- **首页中控看板**：全屋环境状态概览（均温、湿度、PM2.5、一键全屋关灯、安防状态）、横向快捷场景胶囊、房间与品类筛选、置顶宽幅大卡片、多列自适应设备卡片（支持卡片内直接开关/调光/调温/拉窗帘/操控音箱与扫地机）。
-- **大圆角设备控制弹窗**：覆盖吸顶灯/台灯/灯带（色温光晕与预设）、空调（温度与模式风速）、电动窗帘（双开窗帘实时动画）、空气净化器、扫拖机器人、智能音箱/电视、门锁与传感器。
-- **智能与自动化（iPad 分栏）**：左右 Master-Detail 规则工作台，支持规则开关与「立即模拟触发」真实联动首页设备。
-- **多路监控墙**：支持 `2×2 四分屏`、`1+3 主次`、`单画面` 布局、实时走动时间水印、云台方向盘（PTZ）控制及 AI 动态记录。
-- **全屋动态日志 & 设置与多家庭切换**：实时追踪每一次操作记录，内置「我的家」（17 台设备）与「工作室」（8 台设备）两套模拟家庭，支持新增模拟设备与卡片密度调整。
+- **全屋设备看板与 MIoT 调试**：支持按房间/分类/搜索快速筛选、卡片内直接开关与 250ms 防抖滑块控制、大圆角设备详情弹窗，并内置可折叠的 **MIoT-Spec 原始 `siid/piid` 读写调试面板**。
 
 ## 工程结构
 
 ```text
 MiHomeWin.sln
 ├── src/
-│   ├── MiHomeWin.Core/          # 纯 .NET 10：领域模型、本地模拟服务、ViewModels
-│   └── MiHomeWin.App/           # WinUI 3：主题配色、矢量图标、自定义控件、五大页面
+│   ├── MiHomeWin.Protocol/      # 纯托管 .NET 10：米家云端协议（扫码登录、ENCRYPT-RC4、MIoT-Spec）
+│   ├── MiHomeWin.Core/          # 纯 .NET 10：领域模型、云端数据服务、设备映射器、ViewModels
+│   └── MiHomeWin.App/           # WinUI 3：扫码登录页、DPAPI 凭据存储、主题图标、自定义控件与页面
 └── tests/
-    └── MiHomeWin.Core.Tests/    # xUnit 单元测试（场景联动、筛选、边界值与多家庭切换）
+    ├── MiHomeWin.Protocol.Tests/# xUnit 协议单元测试（含 micloud 逐字节交叉验证向量）
+    └── MiHomeWin.Core.Tests/    # xUnit 集成与 ViewModel 单元测试
 ```
 
 ## 构建与运行
@@ -32,11 +33,12 @@ MiHomeWin.sln
 # 还原依赖
 dotnet restore MiHomeWin.sln
 
+# 运行原生协议库与 Core 单元测试
+dotnet test tests/MiHomeWin.Protocol.Tests/MiHomeWin.Protocol.Tests.csproj
+dotnet test tests/MiHomeWin.Core.Tests/MiHomeWin.Core.Tests.csproj
+
 # 编译解决方案
 dotnet build MiHomeWin.sln -c Debug -p:Platform=x64
-
-# 运行单元测试
-dotnet test tests/MiHomeWin.Core.Tests/MiHomeWin.Core.Tests.csproj
 
 # 直接启动可执行程序
 .\src\MiHomeWin.App\bin\x64\Debug\net10.0-windows10.0.26100.0\win-x64\MiHomeWin.App.exe
@@ -45,6 +47,6 @@ dotnet test tests/MiHomeWin.Core.Tests/MiHomeWin.Core.Tests.csproj
 支持可选启动参数（便于创建桌面快捷方式）：
 
 ```powershell
-# 深色模式直达多路监控墙
-.\MiHomeWin.App.exe --page=cameras --theme=dark
+# 深色模式启动
+.\MiHomeWin.App.exe --theme=dark
 ```

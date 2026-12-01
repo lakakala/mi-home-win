@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using MiHomeWin.App.Helpers;
 using MiHomeWin.Core.Models;
+using MiHomeWin.Core.Services;
 using Windows.UI;
 
 namespace MiHomeWin.App.Controls;
@@ -36,7 +37,7 @@ public sealed partial class HeroClimateCardControl : UserControl
     public event EventHandler<SmartDevice>? CardClicked;
     public event EventHandler<SmartDevice>? PowerToggled;
     public event EventHandler<(SmartDevice Device, double Delta)>? TemperatureStepped;
-    public event EventHandler<(SmartDevice Device, string Description)>? DeviceInlineUpdated;
+    public event EventHandler<(SmartDevice Device, string Description, DeviceControlKind Kind, bool Debounce)>? DeviceInlineUpdated;
 
     private bool _isUpdating;
     private int _trackIndex;
@@ -72,7 +73,17 @@ public sealed partial class HeroClimateCardControl : UserControl
         if (device is not null) device.PropertyChanged -= Device_PropertyChanged;
     }
 
-    private void Device_PropertyChanged(object? sender, PropertyChangedEventArgs e) => RenderState();
+    private void Device_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (DispatcherQueue.HasThreadAccess)
+        {
+            RenderState();
+        }
+        else
+        {
+            DispatcherQueue.TryEnqueue(RenderState);
+        }
+    }
 
     private void RenderState()
     {
@@ -227,7 +238,7 @@ public sealed partial class HeroClimateCardControl : UserControl
         if (Device is null) return;
         Device.IsOn = true;
         Device.AcMode = mode;
-        DeviceInlineUpdated?.Invoke(this, (Device, $"{Device.Name} 已切换为{Device.AcModeDisplay}模式"));
+        DeviceInlineUpdated?.Invoke(this, (Device, $"{Device.Name} 已切换为{Device.AcModeDisplay}模式", DeviceControlKind.AcMode, false));
     }
 
     private void ModeCool_Click(object sender, RoutedEventArgs e) => SetAcMode(AcMode.Cool);
@@ -240,7 +251,7 @@ public sealed partial class HeroClimateCardControl : UserControl
         if (Device is null) return;
         Device.IsPlaying = !Device.IsPlaying;
         if (Device.IsPlaying) Device.IsOn = true;
-        DeviceInlineUpdated?.Invoke(this, (Device, $"{Device.Name} {(Device.IsPlaying ? "开始播放" : "已暂停")}"));
+        DeviceInlineUpdated?.Invoke(this, (Device, $"{Device.Name} {(Device.IsPlaying ? "开始播放" : "已暂停")}", DeviceControlKind.SpeakerPlayPause, false));
     }
 
     private void SpeakerPrev_Click(object sender, RoutedEventArgs e)
@@ -250,7 +261,7 @@ public sealed partial class HeroClimateCardControl : UserControl
         Device.CurrentTrack = SampleTracks[_trackIndex];
         Device.IsOn = true;
         Device.IsPlaying = true;
-        DeviceInlineUpdated?.Invoke(this, (Device, $"切换上一曲：{Device.CurrentTrack}"));
+        DeviceInlineUpdated?.Invoke(this, (Device, $"切换上一曲：{Device.CurrentTrack}", DeviceControlKind.SpeakerPlayPause, false));
     }
 
     private void SpeakerNext_Click(object sender, RoutedEventArgs e)
@@ -260,13 +271,13 @@ public sealed partial class HeroClimateCardControl : UserControl
         Device.CurrentTrack = SampleTracks[_trackIndex];
         Device.IsOn = true;
         Device.IsPlaying = true;
-        DeviceInlineUpdated?.Invoke(this, (Device, $"切换下一曲：{Device.CurrentTrack}"));
+        DeviceInlineUpdated?.Invoke(this, (Device, $"切换下一曲：{Device.CurrentTrack}", DeviceControlKind.SpeakerPlayPause, false));
     }
 
     private void HeroVolumeSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
     {
         if (_isUpdating || Device is null) return;
         Device.Volume = (int)Math.Round(e.NewValue);
-        DeviceInlineUpdated?.Invoke(this, (Device, string.Empty));
+        DeviceInlineUpdated?.Invoke(this, (Device, string.Empty, DeviceControlKind.Volume, true));
     }
 }

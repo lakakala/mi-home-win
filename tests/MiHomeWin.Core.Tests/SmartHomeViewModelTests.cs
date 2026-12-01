@@ -1,122 +1,228 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using MiHomeWin.Core.Models;
 using MiHomeWin.Core.Services;
 using MiHomeWin.Core.ViewModels;
+using MiHomeWin.Protocol;
+using MiHomeWin.Protocol.Cloud;
 using Xunit;
 
 namespace MiHomeWin.Core.Tests;
 
 public sealed class SmartHomeViewModelTests
 {
-    private static ShellViewModel CreateShell() => new(new MockSmartHomeDataService());
+    private sealed class FakeCloudDataService : ISmartHomeDataService
+    {
+        public bool IsConnected => CurrentCredentials is not null;
+        public MiCloudCredentials? CurrentCredentials { get; private set; }
+        public List<DeviceControlRequest> SentCommands { get; } = [];
+        public List<string> ExecutedScenes { get; } = [];
+        public bool ThrowAuthExpiredOnCommand { get; set; }
+
+        public void ConfigureCredentials(MiCloudCredentials credentials) => CurrentCredentials = credentials;
+        public void Disconnect() => CurrentCredentials = null;
+
+        public Task<IReadOnlyList<SmartHome>> GetHomesAsync(CancellationToken cancellationToken = default)
+        {
+            IReadOnlyList<SmartHome> homes =
+            [
+                new SmartHome { Id = "home_main", Name = "我的家", AddressHint = "米家云端 · 5 台设备" },
+                new SmartHome { Id = "home_studio", Name = "工作室", AddressHint = "米家云端 · 2 台设备" }
+            ];
+            return Task.FromResult(homes);
+        }
+
+        public Task<HomeDataset> LoadHomeDatasetAsync(string homeId, CancellationToken cancellationToken = default)
+        {
+            if (homeId == "home_studio")
+            {
+                return Task.FromResult(new HomeDataset
+                {
+                    Home = new SmartHome { Id = "home_studio", Name = "工作室", AddressHint = "米家云端 · 2 台设备" },
+                    Rooms = [new Room { Id = "office", Name = "办公区" }],
+                    Devices =
+                    [
+                        new SmartDevice { Id = "st_ac", ProtocolDid = "st_ac", Name = "工作室空调", RoomId = "office", RoomName = "办公区", Type = DeviceType.AirConditioner, Category = DeviceCategory.Climate, IsOnline = true, IsOn = true, IsFavorite = true, TargetTemperature = 23.5 },
+                        new SmartDevice { Id = "st_light", ProtocolDid = "st_light", Name = "工作室顶灯", RoomId = "office", RoomName = "办公区", Type = DeviceType.CeilingLight, Category = DeviceCategory.Lighting, IsOnline = true, IsOn = true, IsFavorite = true }
+                    ],
+                    Scenes = [],
+                    Automations = [],
+                    Cameras = [],
+                    InitialLogs = []
+                });
+            }
+
+            return Task.FromResult(new HomeDataset
+            {
+                Home = new SmartHome { Id = "home_main", Name = "我的家", AddressHint = "米家云端 · 5 台设备" },
+                Rooms =
+                [
+                    new Room { Id = "living", Name = "客厅" },
+                    new Room { Id = "study", Name = "书房" }
+                ],
+                Devices =
+                [
+                    new SmartDevice { Id = "d_light1", ProtocolDid = "d_light1", Name = "客厅吸顶灯", RoomId = "living", RoomName = "客厅", Type = DeviceType.CeilingLight, Category = DeviceCategory.Lighting, IsOnline = true, IsOn = true, IsFavorite = true, Brightness = 80 },
+                    new SmartDevice { Id = "d_ac1", ProtocolDid = "d_ac1", Name = "客厅空调", RoomId = "living", RoomName = "客厅", Type = DeviceType.AirConditioner, Category = DeviceCategory.Climate, IsOnline = true, IsOn = true, IsFavorite = true, IsFeaturedLargeCard = true, TargetTemperature = 25.0, CurrentTemperature = 24.0, Humidity = 52 },
+                    new SmartDevice { Id = "d_lamp1", ProtocolDid = "d_lamp1", Name = "书房台灯", RoomId = "study", RoomName = "书房", Type = DeviceType.DeskLamp, Category = DeviceCategory.Lighting, IsOnline = true, IsOn = true, IsFavorite = true, Brightness = 65 },
+                    new SmartDevice { Id = "d_plug1", ProtocolDid = "d_plug1", Name = "书房插座", RoomId = "study", RoomName = "书房", Type = DeviceType.SmartPlug, Category = DeviceCategory.Appliance, IsOnline = true, IsOn = true, IsFavorite = true, PowerWatts = 142.6 },
+                    new SmartDevice { Id = "d_sensor1", ProtocolDid = "d_sensor1", Name = "书房温湿度计", RoomId = "study", RoomName = "书房", Type = DeviceType.TempHumiditySensor, Category = DeviceCategory.Climate, IsOnline = true, IsFavorite = true, CurrentTemperature = 25.1, Humidity = 56 }
+                ],
+                Scenes =
+                [
+                    new SmartScene { Id = "sc_movie", Name = "影院模式", Subtitle = "米家云端手动场景" }
+                ],
+                Automations = [],
+                Cameras = [],
+                InitialLogs =
+                [
+                    new ActivityLogEntry { Title = "已连接米家云端", Category = ActivityCategory.Device }
+                ]
+            });
+        }
+
+        public Task RefreshDeviceStatesAsync(IEnumerable<SmartDevice> devices, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+
+        public Task<bool> SendDeviceCommandAsync(DeviceControlRequest request, CancellationToken cancellationToken = default)
+        {
+            if (ThrowAuthExpiredOnCommand)
+            {
+                throw new MiHomeAuthException("Token expired");
+            }
+            SentCommands.Add(request);
+            return Task.FromResult(true);
+        }
+
+        public Task<bool> ExecuteSceneAsync(SmartScene scene, CancellationToken cancellationToken = default)
+        {
+            ExecutedScenes.Add(scene.Id);
+            return Task.FromResult(true);
+        }
+
+        public Task<JsonDocument?> ReadRawMiotPropertyAsync(string did, ushort siid, ushort piid, CancellationToken cancellationToken = default)
+            => Task.FromResult<JsonDocument?>(JsonDocument.Parse("""{"code":0,"result":[]}"""));
+
+        public Task<JsonDocument?> WriteRawMiotPropertyAsync(string did, ushort siid, ushort piid, JsonNode? value, CancellationToken cancellationToken = default)
+            => Task.FromResult<JsonDocument?>(JsonDocument.Parse("""{"code":0,"result":[]}"""));
+    }
+
+    private static MiCloudCredentials ValidCreds() => new()
+    {
+        UserId = "12345678",
+        Ssecurity = "c3NlY3VyaXR5LXJlZmVyZW5jZS12YWx1ZS0wMTIzNDU2Nzg5YWJjZGVm",
+        ServiceToken = "svc_token_valid",
+        Country = "cn"
+    };
 
     [Fact]
-    public void InitialLoad_PopulatesDefaultMainHomeAndDerivedEnvironmentStats()
+    public async Task ColdStartWithoutSavedCredentials_RemainsUnauthenticatedWithEmptyHome()
     {
-        var shell = CreateShell();
+        var service = new FakeCloudDataService();
+        var store = new InMemoryCredentialStore();
+        var shell = new ShellViewModel(service, store);
 
-        Assert.NotNull(shell.SelectedHome);
+        await shell.InitializeSessionAsync();
+
+        Assert.False(shell.IsAuthenticated);
+        Assert.Empty(shell.Homes);
+        Assert.Empty(shell.HomeVm.AllDevices);
+    }
+
+    [Fact]
+    public async Task CompleteCloudLogin_PersistsCredentialsAndLoadsHomesAndDevices()
+    {
+        var service = new FakeCloudDataService();
+        var store = new InMemoryCredentialStore();
+        var shell = new ShellViewModel(service, store);
+
+        await shell.CompleteCloudLoginAsync(ValidCreds());
+
+        Assert.True(shell.IsAuthenticated);
+        Assert.Equal("12345678", shell.CloudUserId);
+        Assert.Equal(2, shell.Homes.Count);
         Assert.Equal("我的家", shell.SelectedHome!.Name);
-        Assert.Equal(5, shell.SidebarRooms.Count);
-        Assert.True(shell.HomeVm.AllDevices.Count >= 16);
-        Assert.Equal("24.6°C", shell.HomeVm.Environment.TemperatureDisplay);
-        Assert.Equal("25.1°C · 湿度 56%", shell.HomeVm.AllDevices.Single(d => d.Id == "dev_kitchen_sensor").StatusSummary);
-        Assert.Equal("142.6 W", shell.HomeVm.AllDevices.Single(d => d.Id == "dev_study_plug").MetricBadgeText);
-        Assert.True(shell.HomeVm.Environment.ActiveLightsCount > 0);
-        Assert.Equal(4, shell.CameraWallVm.Cameras.Count);
+        Assert.Equal(2, shell.SidebarRooms.Count);
+        Assert.Equal(5, shell.HomeVm.AllDevices.Count);
         Assert.True(shell.HomeVm.HasFeaturedDevices);
+        Assert.Equal("142.6 W", shell.HomeVm.AllDevices.Single(d => d.Id == "d_plug1").MetricBadgeText);
+        Assert.NotNull(await store.LoadAsync());
     }
 
     [Fact]
-    public void ExecuteMovieScene_UpdatesLightsCurtainTvAndSpeakerAndLogsActivity()
+    public async Task RoomCategoryAndSearchFilters_WorkAccurately()
     {
-        var shell = CreateShell();
-        var movieScene = shell.HomeVm.QuickScenes.Single(s => s.Id == "scene_movie");
-        var initialLogs = shell.ActivityLogVm.TotalCount;
-
-        shell.HomeVm.ExecuteScene(movieScene);
-
-        var livingLight = shell.HomeVm.AllDevices.Single(d => d.Id == "dev_living_light");
-        var livingCurtain = shell.HomeVm.AllDevices.Single(d => d.Id == "dev_living_curtain");
-        var tv = shell.HomeVm.AllDevices.Single(d => d.Id == "dev_living_tv");
-        var speaker = shell.HomeVm.AllDevices.Single(d => d.Id == "dev_living_speaker");
-
-        Assert.True(livingLight.IsOn);
-        Assert.Equal(15, livingLight.Brightness);
-        Assert.Equal(2800, livingLight.ColorTemperature);
-        Assert.Equal(0, livingCurtain.CurtainPosition);
-        Assert.False(livingCurtain.IsOn);
-        Assert.True(tv.IsOn);
-        Assert.Equal(48, tv.Volume);
-        Assert.True(speaker.IsOn);
-        Assert.True(speaker.IsPlaying);
-        Assert.Equal(55, speaker.Volume);
-        Assert.Equal(initialLogs + 1, shell.ActivityLogVm.TotalCount);
-    }
-
-    [Fact]
-    public void ExecuteAwayScene_TurnsOffAllLightsAndStartsVacuum()
-    {
-        var shell = CreateShell();
-        var awayScene = shell.HomeVm.QuickScenes.Single(s => s.Id == "scene_away");
-
-        shell.HomeVm.ExecuteScene(awayScene);
-
-        Assert.Equal(0, shell.HomeVm.Environment.ActiveLightsCount);
-        var vacuum = shell.HomeVm.AllDevices.Single(d => d.Id == "dev_balcony_vacuum");
-        Assert.Equal(VacuumStatus.Cleaning, vacuum.VacuumStatus);
-        Assert.True(vacuum.IsOn);
-    }
-
-    [Fact]
-    public void TurnOffAllLights_ExtinguishesOnlineLightsOnlyAndUpdatesCounter()
-    {
-        var shell = CreateShell();
-        Assert.True(shell.HomeVm.Environment.ActiveLightsCount >= 3);
-
-        shell.HomeVm.TurnOffAllLights();
-
-        Assert.Equal(0, shell.HomeVm.Environment.ActiveLightsCount);
-        Assert.All(shell.HomeVm.AllDevices.Where(d => d.IsLight), d => Assert.False(d.IsOn));
-    }
-
-    [Fact]
-    public void RoomCategoryAndSearchFilters_WorkAccurately()
-    {
-        var shell = CreateShell();
+        var service = new FakeCloudDataService();
+        var shell = new ShellViewModel(service, new InMemoryCredentialStore());
+        await shell.CompleteCloudLoginAsync(ValidCreds());
 
         shell.HomeVm.SelectRoomById("study");
-        Assert.All(shell.HomeVm.FilteredDevices, d => Assert.Equal("study", d.RoomId));
         Assert.Equal(3, shell.HomeVm.FilteredDevices.Count);
+        Assert.All(shell.HomeVm.FilteredDevices, d => Assert.Equal("study", d.RoomId));
 
         shell.HomeVm.SelectCategory(DeviceCategory.Lighting);
-        Assert.Equal(2, shell.HomeVm.FilteredDevices.Count);
-        Assert.All(shell.HomeVm.FilteredDevices, d => Assert.Equal(DeviceCategory.Lighting, d.Category));
+        Assert.Single(shell.HomeVm.FilteredDevices);
+        Assert.Equal("d_lamp1", shell.HomeVm.FilteredDevices[0].Id);
 
         shell.HomeVm.SelectCategory(DeviceCategory.All);
         shell.GlobalSearchQuery = "空调";
-        Assert.Equal(2, shell.HomeVm.FilteredDevices.Count);
-        Assert.All(shell.HomeVm.FilteredDevices, d => Assert.Contains("空调", d.Name));
+        Assert.Single(shell.HomeVm.FilteredDevices);
+        Assert.Equal("d_ac1", shell.HomeVm.FilteredDevices[0].Id);
     }
 
     [Fact]
-    public void SwitchHome_LoadsStudioDatasetAndResetsCleanly()
+    public async Task TurnOffAllLightsAndExecuteScene_DispatchToCloudService()
     {
-        var shell = CreateShell();
+        var service = new FakeCloudDataService();
+        var shell = new ShellViewModel(service, new InMemoryCredentialStore());
+        await shell.CompleteCloudLoginAsync(ValidCreds());
 
-        shell.SwitchHomeById("home_studio");
+        var turnedOff = await shell.HomeVm.TurnOffAllLightsAsync();
+        Assert.Equal(2, turnedOff);
+        Assert.Equal(0, shell.HomeVm.Environment.ActiveLightsCount);
+        Assert.Equal(2, service.SentCommands.Count(c => c.Kind == DeviceControlKind.Power));
 
+        var scene = shell.HomeVm.QuickScenes.Single();
+        var ran = await shell.HomeVm.ExecuteSceneAsync(scene);
+        Assert.True(ran);
+        Assert.Contains("sc_movie", service.ExecutedScenes);
+    }
+
+    [Fact]
+    public async Task SwitchHomeAndSignOut_UpdateAndClearStateCleanly()
+    {
+        var service = new FakeCloudDataService();
+        var store = new InMemoryCredentialStore();
+        var shell = new ShellViewModel(service, store);
+        await shell.CompleteCloudLoginAsync(ValidCreds());
+
+        await shell.SwitchHomeByIdAsync("home_studio");
         Assert.Equal("工作室", shell.SelectedHome!.Name);
-        Assert.Equal(3, shell.SidebarRooms.Count);
-        Assert.Equal(8, shell.HomeVm.AllDevices.Count);
-        Assert.Equal(2, shell.CameraWallVm.Cameras.Count);
+        Assert.Equal(2, shell.HomeVm.AllDevices.Count);
 
-        // Modify a device then reset
-        var studioAc = shell.HomeVm.AllDevices.Single(d => d.Id == "st_ac");
-        studioAc.TargetTemperature = 19.0;
-        shell.ResetCurrentHomeData();
+        await shell.SignOutAsync();
+        Assert.False(shell.IsAuthenticated);
+        Assert.Empty(shell.Homes);
+        Assert.Empty(shell.HomeVm.AllDevices);
+        Assert.Null(await store.LoadAsync());
+    }
 
-        var resetAc = shell.HomeVm.AllDevices.Single(d => d.Id == "st_ac");
-        Assert.Equal(23.5, resetAc.TargetTemperature);
+    [Fact]
+    public async Task AuthExpiredDuringCommand_ClearsCredentialsAndSignsOut()
+    {
+        var service = new FakeCloudDataService();
+        var store = new InMemoryCredentialStore();
+        var shell = new ShellViewModel(service, store);
+        await shell.CompleteCloudLoginAsync(ValidCreds());
+
+        service.ThrowAuthExpiredOnCommand = true;
+        var light = shell.HomeVm.AllDevices.Single(d => d.Id == "d_light1");
+        var ok = await shell.HomeVm.SendDeviceCommandAsync(light, DeviceControlKind.Power, false);
+
+        Assert.False(ok);
+        Assert.False(shell.IsAuthenticated);
+        Assert.Null(await store.LoadAsync());
+        Assert.NotEmpty(shell.AuthErrorMessage);
     }
 
     [Fact]
@@ -143,39 +249,5 @@ public sealed class SmartHomeViewModelTests
         Assert.Equal(0, device.CurtainPosition);
         device.CurtainPosition = 200;
         Assert.Equal(100, device.CurtainPosition);
-    }
-
-    [Fact]
-    public void AddMockDevice_AddsDeviceToRoomAndUpdatesSidebarCount()
-    {
-        var shell = CreateShell();
-        var kitchenRoom = shell.SidebarRooms.Single(r => r.Id == "kitchen");
-        var beforeTotal = kitchenRoom.TotalDeviceCount;
-
-        var added = shell.HomeVm.AddMockDevice("厨房吸顶灯", "kitchen", DeviceType.CeilingLight, isFavorite: true);
-
-        Assert.Equal("厨房", added.RoomName);
-        Assert.Equal(beforeTotal + 1, kitchenRoom.TotalDeviceCount);
-        Assert.Contains(shell.HomeVm.AllDevices, d => d.Id == added.Id);
-    }
-
-    [Fact]
-    public void SimulateAutomationAndCameraPtz_UpdateStateAndStayInRange()
-    {
-        var shell = CreateShell();
-        var focusRule = shell.SmartVm.Automations.Single(a => a.Id == "auto_study_focus");
-        shell.SmartVm.SelectedAutomation = focusRule;
-        shell.SmartVm.SimulateSelectedAutomation();
-
-        var studyLamp = shell.HomeVm.AllDevices.Single(d => d.Id == "dev_study_lamp");
-        Assert.True(studyLamp.IsOn);
-        Assert.Equal(90, studyLamp.Brightness);
-
-        var cam = shell.CameraWallVm.SelectedCamera!;
-        for (var i = 0; i < 10; i++) shell.CameraWallVm.MovePtzRight();
-        Assert.Equal(120, cam.PanAngle);
-        shell.CameraWallVm.ResetPtz();
-        Assert.Equal(0, cam.PanAngle);
-        Assert.Equal(0, cam.TiltAngle);
     }
 }

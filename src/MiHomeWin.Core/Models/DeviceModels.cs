@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using MiHomeWin.Protocol.Spec;
 
 namespace MiHomeWin.Core.Models;
 
@@ -80,6 +81,14 @@ public enum VacuumSuction
 public partial class SmartDevice : ObservableObject
 {
     public string Id { get; init; } = Guid.NewGuid().ToString("N")[..8];
+
+    // Xiaomi Cloud protocol metadata
+    public string ProtocolDid { get; init; } = string.Empty;
+    public string ProtocolModel { get; init; } = string.Empty;
+    public string SpecTypeUrn { get; init; } = string.Empty;
+    public string ParentDid { get; init; } = string.Empty;
+    public DeviceSpecBinding? SpecBinding { get; set; }
+    public bool IsProtocolDevice => !string.IsNullOrEmpty(ProtocolDid);
 
     [ObservableProperty]
     private string _name = string.Empty;

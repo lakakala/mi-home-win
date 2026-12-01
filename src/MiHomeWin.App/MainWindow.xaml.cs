@@ -6,10 +6,10 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
-using MiHomeWin.App.Controls;
 using MiHomeWin.App.Views;
 using MiHomeWin.Core.Models;
 using MiHomeWin.Core.ViewModels;
+using MiHomeWin.Protocol.Cloud;
 using Windows.Graphics;
 using Windows.UI;
 
@@ -20,7 +20,6 @@ public sealed partial class MainWindow : Window
     private readonly ShellViewModel _shell = App.ShellVm;
     private readonly DispatcherTimer _toastTimer;
     private bool _isUpdatingHomeCombo;
-    private bool _isDialogOpen;
 
     public MainWindow()
     {
@@ -35,16 +34,30 @@ public sealed partial class MainWindow : Window
             ToastBanner.Visibility = Visibility.Collapsed;
         };
 
-        BindShellData();
         ApplyVisualPreferences();
-        NavigateToSection(_shell.CurrentSection);
+        UpdateAuthVisibility();
 
         _shell.PropertyChanged += Shell_PropertyChanged;
         _shell.ToastRequested += Shell_ToastRequested;
-        _shell.VisualPreferencesChanged += (_, _) => ApplyVisualPreferences();
-        _shell.HomeDatasetChanged += (_, _) => SidebarRoomsRepeater.ItemsSource = _shell.SidebarRooms.ToList();
+        _shell.VisualPreferencesChanged += (_, _) => RunOnUiThread(ApplyVisualPreferences);
+        _shell.HomeDatasetChanged += (_, _) => RunOnUiThread(BindShellData);
+        _shell.AuthenticationChanged += (_, _) => RunOnUiThread(UpdateAuthVisibility);
 
         SizeChanged += MainWindow_SizeChanged;
+
+        _ = _shell.InitializeSessionAsync();
+    }
+
+    private void RunOnUiThread(Action action)
+    {
+        if (DispatcherQueue.HasThreadAccess)
+        {
+            action();
+        }
+        else
+        {
+            DispatcherQueue.TryEnqueue(() => action());
+        }
     }
 
     private void ConfigureWindowChrome()
@@ -56,7 +69,6 @@ public sealed partial class MainWindow : Window
         {
             AppWindow.Resize(new SizeInt32(1380, 860));
 
-            // Center window on primary display
             var displayArea = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
             if (displayArea is not null)
             {
@@ -64,6 +76,40 @@ public sealed partial class MainWindow : Window
                 var y = (displayArea.WorkArea.Height - 860) / 2 + displayArea.WorkArea.Y;
                 AppWindow.Move(new PointInt32(Math.Max(0, x), Math.Max(0, y)));
             }
+        }
+    }
+
+    private void UpdateAuthVisibility()
+    {
+        var authed = _shell.IsAuthenticated;
+        var initializing = _shell.IsInitializingSession;
+
+        AuthenticatedBodyGrid.Visibility = authed ? Visibility.Visible : Visibility.Collapsed;
+        AuthGateGrid.Visibility = authed ? Visibility.Collapsed : Visibility.Visible;
+
+        SidebarToggleBtn.Visibility = authed ? Visibility.Visible : Visibility.Collapsed;
+        HomeSelectorCombo.Visibility = authed ? Visibility.Visible : Visibility.Collapsed;
+        GlobalSearchBox.Visibility = authed ? Visibility.Visible : Visibility.Collapsed;
+        SyncNowButton.Visibility = authed ? Visibility.Visible : Visibility.Collapsed;
+
+        if (authed)
+        {
+            QrLoginControl.StopLoginFlow();
+            BindShellData();
+            NavigateToSection(_shell.CurrentSection);
+        }
+        else if (initializing)
+        {
+            SessionRestoringCard.Visibility = Visibility.Visible;
+            QrLoginControl.Visibility = Visibility.Collapsed;
+            QrLoginControl.StopLoginFlow();
+        }
+        else
+        {
+            SessionRestoringCard.Visibility = Visibility.Collapsed;
+            QrLoginControl.Visibility = Visibility.Visible;
+            QrLoginControl.SetErrorMessage(_shell.AuthErrorMessage);
+            QrLoginControl.ActivateLoginFlow();
         }
     }
 
@@ -76,6 +122,7 @@ public sealed partial class MainWindow : Window
             HomeSelectorCombo.SelectedItem = _shell.SelectedHome;
             SidebarRoomsRepeater.ItemsSource = _shell.SidebarRooms.ToList();
             UpdateHomeFooterHint();
+            UpdateSyncButtonState();
         }
         finally
         {
@@ -85,39 +132,69 @@ public sealed partial class MainWindow : Window
 
     private void UpdateHomeFooterHint()
     {
-        HomeHintFooterText.Text = _shell.SelectedHome?.AddressHint ?? "本地模拟家居";
+        if (_shell.SelectedHome is not null)
+        {
+            HomeHintFooterText.Text = $"UID {_shell.CloudUserId} · {_shell.SelectedHome.Name}";
+        }
+        else if (!string.IsNullOrEmpty(_shell.CloudUserId))
+        {
+            HomeHintFooterText.Text = $"UID {_shell.CloudUserId} · {_shell.CloudCountry.ToUpperInvariant()}";
+        }
+        else
+        {
+            HomeHintFooterText.Text = "米家云端";
+        }
+    }
+
+    private void UpdateSyncButtonState()
+    {
+        SyncNowButton.IsEnabled = !_shell.IsBusySyncing;
+        SyncNowLabel.Text = _shell.IsBusySyncing ? "同步中..." : "同步云端";
     }
 
     private void Shell_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        switch (e.PropertyName)
+        RunOnUiThread(() =>
         {
-            case nameof(ShellViewModel.CurrentSection):
-                NavigateToSection(_shell.CurrentSection);
-                break;
-            case nameof(ShellViewModel.IsSidebarExpanded):
-                UpdateSidebarLayout();
-                break;
-            case nameof(ShellViewModel.SelectedHome):
-                _isUpdatingHomeCombo = true;
-                HomeSelectorCombo.SelectedItem = _shell.SelectedHome;
-                _isUpdatingHomeCombo = false;
-                UpdateHomeFooterHint();
-                break;
-        }
+            switch (e.PropertyName)
+            {
+                case nameof(ShellViewModel.CurrentSection):
+                    if (_shell.IsAuthenticated) NavigateToSection(_shell.CurrentSection);
+                    break;
+                case nameof(ShellViewModel.IsSidebarExpanded):
+                    UpdateSidebarLayout();
+                    break;
+                case nameof(ShellViewModel.SelectedHome):
+                    _isUpdatingHomeCombo = true;
+                    HomeSelectorCombo.SelectedItem = _shell.SelectedHome;
+                    _isUpdatingHomeCombo = false;
+                    UpdateHomeFooterHint();
+                    break;
+                case nameof(ShellViewModel.IsInitializingSession):
+                case nameof(ShellViewModel.IsAuthenticated):
+                case nameof(ShellViewModel.AuthErrorMessage):
+                    UpdateAuthVisibility();
+                    break;
+                case nameof(ShellViewModel.IsBusySyncing):
+                    UpdateSyncButtonState();
+                    break;
+            }
+        });
     }
 
     private void Shell_ToastRequested(object? sender, string message)
     {
-        ToastText.Text = message;
-        ToastBanner.Visibility = Visibility.Visible;
-        _toastTimer.Stop();
-        _toastTimer.Start();
+        RunOnUiThread(() =>
+        {
+            ToastText.Text = message;
+            ToastBanner.Visibility = Visibility.Visible;
+            _toastTimer.Stop();
+            _toastTimer.Start();
+        });
     }
 
     private void ApplyVisualPreferences()
     {
-        // 1. Requested theme
         var targetTheme = _shell.ThemePreference switch
         {
             AppThemePreference.Light => ElementTheme.Light,
@@ -131,7 +208,6 @@ public sealed partial class MainWindow : Window
 
         ThemeToggleIcon.Glyph = isDark ? "\uE706" : "\uE708";
 
-        // 2. Sync Win11 native caption buttons with current theme
         if (AppWindow is not null && AppWindowTitleBar.IsCustomizationSupported())
         {
             var tb = AppWindow.TitleBar;
@@ -143,7 +219,6 @@ public sealed partial class MainWindow : Window
             tb.ButtonInactiveForegroundColor = isDark ? Color.FromArgb(255, 130, 140, 156) : Color.FromArgb(255, 120, 130, 146);
         }
 
-        // 3. System Backdrop (Mica / Mica Alt / Acrylic / Solid)
         SystemBackdrop = _shell.BackdropPreference switch
         {
             BackdropPreference.Mica => new MicaBackdrop { Kind = MicaKind.Base },
@@ -217,7 +292,7 @@ public sealed partial class MainWindow : Window
         NavActivityLabel.Visibility = labelVis;
         NavSettingsLabel.Visibility = labelVis;
         RoomsSidebarSection.Visibility = labelVis;
-        MockStatusFooter.Visibility = labelVis;
+        CloudStatusFooter.Visibility = labelVis;
     }
 
     private void MainWindow_SizeChanged(object sender, WindowSizeChangedEventArgs args)
@@ -232,16 +307,30 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    private async void QrLoginControl_LoginConfirmed(object? sender, MiCloudCredentials credentials)
+    {
+        try
+        {
+            await _shell.CompleteCloudLoginAsync(credentials);
+        }
+        catch (Exception ex)
+        {
+            QrLoginControl.SetErrorMessage($"登录成功但同步云端数据失败：{ex.Message}");
+            QrLoginControl.StopLoginFlow();
+            QrLoginControl.ActivateLoginFlow();
+        }
+    }
+
     private void ToggleSidebar_Click(object sender, RoutedEventArgs e) => _shell.ToggleSidebar();
 
     private void QuickThemeToggle_Click(object sender, RoutedEventArgs e) => _shell.ToggleQuickTheme();
 
-    private void HomeSelectorCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void HomeSelectorCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_isUpdatingHomeCombo) return;
         if (HomeSelectorCombo.SelectedItem is SmartHome home)
         {
-            _shell.SwitchHomeById(home.Id);
+            await _shell.SwitchHomeByIdAsync(home.Id);
         }
     }
 
@@ -250,32 +339,9 @@ public sealed partial class MainWindow : Window
         _shell.GlobalSearchQuery = sender.Text;
     }
 
-    private async void AddDevice_Click(object sender, RoutedEventArgs e)
+    private async void SyncNow_Click(object sender, RoutedEventArgs e)
     {
-        if (_isDialogOpen || RootShellGrid.XamlRoot is null) return;
-        _isDialogOpen = true;
-        try
-        {
-            var dialog = new AddMockDeviceDialog(_shell.HomeVm.RoomTabs)
-            {
-                XamlRoot = RootShellGrid.XamlRoot,
-                RequestedTheme = RootShellGrid.ActualTheme
-            };
-
-            var result = await dialog.ShowAsync();
-            if (result == ContentDialogResult.Primary)
-            {
-                _shell.HomeVm.AddMockDevice(
-                    dialog.DeviceNameResult,
-                    dialog.SelectedRoomIdResult,
-                    dialog.SelectedTypeResult,
-                    dialog.PinToFavoritesResult);
-            }
-        }
-        finally
-        {
-            _isDialogOpen = false;
-        }
+        await _shell.RefreshCurrentHomeAsync();
     }
 
     private void NavHome_Click(object sender, RoutedEventArgs e) => _shell.NavigateToSection(AppSection.Home);

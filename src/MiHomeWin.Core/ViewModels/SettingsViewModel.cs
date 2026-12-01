@@ -13,8 +13,8 @@ public partial class SettingsViewModel : ObservableObject
     }
 
     [RelayCommand]
-    public void ResetSimulation()
-    {
-        Shell.ResetCurrentHomeData();
-    }
+    public Task SyncCloudNowAsync() => Shell.RefreshCurrentHomeAsync();
+
+    [RelayCommand]
+    public Task SignOutAsync() => Shell.SignOutAsync();
 }

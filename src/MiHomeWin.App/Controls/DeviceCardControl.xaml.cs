@@ -7,6 +7,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using MiHomeWin.App.Helpers;
 using MiHomeWin.Core.Models;
+using MiHomeWin.Core.Services;
 using Windows.UI;
 
 namespace MiHomeWin.App.Controls;
@@ -28,7 +29,7 @@ public sealed partial class DeviceCardControl : UserControl
     public event EventHandler<SmartDevice>? CardClicked;
     public event EventHandler<SmartDevice>? PowerToggled;
     public event EventHandler<(SmartDevice Device, double Delta)>? TemperatureStepped;
-    public event EventHandler<(SmartDevice Device, string Description)>? DeviceInlineUpdated;
+    public event EventHandler<(SmartDevice Device, string Description, DeviceControlKind Kind, bool Debounce)>? DeviceInlineUpdated;
 
     private bool _isUpdatingFromModel;
     private bool _isPointerOver;
@@ -84,7 +85,14 @@ public sealed partial class DeviceCardControl : UserControl
 
     private void Device_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        RenderDeviceState();
+        if (DispatcherQueue.HasThreadAccess)
+        {
+            RenderDeviceState();
+        }
+        else
+        {
+            DispatcherQueue.TryEnqueue(RenderDeviceState);
+        }
     }
 
     private void RenderDeviceState()
@@ -304,7 +312,7 @@ public sealed partial class DeviceCardControl : UserControl
         var val = (int)Math.Round(e.NewValue);
         Device.Brightness = val;
         if (!Device.IsOn) Device.IsOn = true;
-        DeviceInlineUpdated?.Invoke(this, (Device, $"{Device.Name} 亮度已调至 {val}%"));
+        DeviceInlineUpdated?.Invoke(this, (Device, $"{Device.Name} 亮度已调至 {val}%", DeviceControlKind.Brightness, true));
     }
 
     private void CurtainSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
@@ -312,7 +320,7 @@ public sealed partial class DeviceCardControl : UserControl
         if (_isUpdatingFromModel || Device is null) return;
         var val = (int)Math.Round(e.NewValue);
         Device.SetCurtainPositionAndSync(val);
-        DeviceInlineUpdated?.Invoke(this, (Device, $"{Device.Name} 开合度已设为 {val}%"));
+        DeviceInlineUpdated?.Invoke(this, (Device, $"{Device.Name} 开合度已设为 {val}%", DeviceControlKind.CurtainPosition, true));
     }
 
     private void VacuumStart_Click(object sender, RoutedEventArgs e)
@@ -322,13 +330,13 @@ public sealed partial class DeviceCardControl : UserControl
         {
             Device.VacuumStatus = VacuumStatus.Paused;
             Device.IsOn = false;
-            DeviceInlineUpdated?.Invoke(this, (Device, $"{Device.Name} 已暂停清扫"));
+            DeviceInlineUpdated?.Invoke(this, (Device, $"{Device.Name} 已暂停清扫", DeviceControlKind.VacuumPause, false));
         }
         else
         {
             Device.VacuumStatus = VacuumStatus.Cleaning;
             Device.IsOn = true;
-            DeviceInlineUpdated?.Invoke(this, (Device, $"{Device.Name} 开始全屋清扫"));
+            DeviceInlineUpdated?.Invoke(this, (Device, $"{Device.Name} 开始全屋清扫", DeviceControlKind.VacuumStart, false));
         }
     }
 
@@ -337,7 +345,7 @@ public sealed partial class DeviceCardControl : UserControl
         if (Device is null) return;
         Device.VacuumStatus = VacuumStatus.Returning;
         Device.IsOn = false;
-        DeviceInlineUpdated?.Invoke(this, (Device, $"{Device.Name} 正在返回基站充电"));
+        DeviceInlineUpdated?.Invoke(this, (Device, $"{Device.Name} 正在返回基站充电", DeviceControlKind.VacuumDock, false));
     }
 
     private void SpeakerPlay_Click(object sender, RoutedEventArgs e)
@@ -345,13 +353,13 @@ public sealed partial class DeviceCardControl : UserControl
         if (Device is null) return;
         Device.IsPlaying = !Device.IsPlaying;
         if (Device.IsPlaying) Device.IsOn = true;
-        DeviceInlineUpdated?.Invoke(this, (Device, $"{Device.Name} {(Device.IsPlaying ? "开始播放" : "已暂停")}"));
+        DeviceInlineUpdated?.Invoke(this, (Device, $"{Device.Name} {(Device.IsPlaying ? "开始播放" : "已暂停")}", DeviceControlKind.SpeakerPlayPause, false));
     }
 
     private void SpeakerVolumeSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
     {
         if (_isUpdatingFromModel || Device is null) return;
         Device.Volume = (int)Math.Round(e.NewValue);
-        DeviceInlineUpdated?.Invoke(this, (Device, string.Empty));
+        DeviceInlineUpdated?.Invoke(this, (Device, string.Empty, DeviceControlKind.Volume, true));
     }
 }

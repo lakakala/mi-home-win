@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -5,6 +7,7 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
 using MiHomeWin.App.Helpers;
 using MiHomeWin.Core.Models;
+using MiHomeWin.Core.Services;
 using MiHomeWin.Core.ViewModels;
 
 namespace MiHomeWin.App.Controls;
@@ -224,7 +227,7 @@ public sealed partial class DeviceDetailDialog : ContentDialog
         if (_isSyncing || _device is null) return;
         _device.Brightness = (int)Math.Round(e.NewValue);
         if (!_device.IsOn) _device.IsOn = true;
-        _homeVm.NotifyDeviceModified(_device);
+        _homeVm.NotifyDeviceModified(_device, controlKind: DeviceControlKind.Brightness, debounce: true);
         RenderAll();
     }
 
@@ -233,7 +236,7 @@ public sealed partial class DeviceDetailDialog : ContentDialog
         if (_isSyncing || _device is null) return;
         _device.ColorTemperature = (int)Math.Round(e.NewValue);
         if (!_device.IsOn) _device.IsOn = true;
-        _homeVm.NotifyDeviceModified(_device);
+        _homeVm.NotifyDeviceModified(_device, controlKind: DeviceControlKind.ColorTemperature, debounce: true);
         RenderAll();
     }
 
@@ -243,7 +246,7 @@ public sealed partial class DeviceDetailDialog : ContentDialog
         _device.LightPreset = name;
         _device.Brightness = brightness;
         _device.ColorTemperature = kelvin;
-        _homeVm.NotifyDeviceModified(_device, $"{_device.Name} 切换至「{name}」灯光预设");
+        _homeVm.NotifyDeviceModified(_device, $"{_device.Name} 切换至「{name}」灯光预设", DeviceControlKind.LightPreset);
         RenderAll();
     }
 
@@ -270,7 +273,7 @@ public sealed partial class DeviceDetailDialog : ContentDialog
         {
             _device.IsOn = true;
             _device.AcMode = mode;
-            _homeVm.NotifyDeviceModified(_device, $"{_device.Name} 切换为{_device.AcModeDisplay}模式");
+            _homeVm.NotifyDeviceModified(_device, $"{_device.Name} 切换为{_device.AcModeDisplay}模式", DeviceControlKind.AcMode);
             RenderAll();
         }
     }
@@ -281,7 +284,7 @@ public sealed partial class DeviceDetailDialog : ContentDialog
         {
             _device.IsOn = true;
             _device.FanSpeed = fan;
-            _homeVm.NotifyDeviceModified(_device, $"{_device.Name} 风速调整为{_device.FanSpeedDisplay}");
+            _homeVm.NotifyDeviceModified(_device, $"{_device.Name} 风速调整为{_device.FanSpeedDisplay}", DeviceControlKind.FanSpeed);
             RenderAll();
         }
     }
@@ -290,28 +293,28 @@ public sealed partial class DeviceDetailDialog : ContentDialog
     {
         if (_isSyncing || _device is null) return;
         _device.SetCurtainPositionAndSync((int)Math.Round(e.NewValue));
-        _homeVm.NotifyDeviceModified(_device);
+        _homeVm.NotifyDeviceModified(_device, controlKind: DeviceControlKind.CurtainPosition, debounce: true);
         RenderAll();
     }
 
     private void CurtainFullOpen_Click(object sender, RoutedEventArgs e)
     {
         _device.SetCurtainPositionAndSync(100);
-        _homeVm.NotifyDeviceModified(_device, $"{_device.Name} 已全开");
+        _homeVm.NotifyDeviceModified(_device, $"{_device.Name} 已全开", DeviceControlKind.CurtainPosition);
         RenderAll();
     }
 
     private void CurtainHalf_Click(object sender, RoutedEventArgs e)
     {
         _device.SetCurtainPositionAndSync(50);
-        _homeVm.NotifyDeviceModified(_device, $"{_device.Name} 已开至 50%");
+        _homeVm.NotifyDeviceModified(_device, $"{_device.Name} 已开至 50%", DeviceControlKind.CurtainPosition);
         RenderAll();
     }
 
     private void CurtainClose_Click(object sender, RoutedEventArgs e)
     {
         _device.SetCurtainPositionAndSync(0);
-        _homeVm.NotifyDeviceModified(_device, $"{_device.Name} 已关闭");
+        _homeVm.NotifyDeviceModified(_device, $"{_device.Name} 已关闭", DeviceControlKind.CurtainPosition);
         RenderAll();
     }
 
@@ -321,7 +324,7 @@ public sealed partial class DeviceDetailDialog : ContentDialog
         {
             _device.IsOn = true;
             _device.PurifierMode = mode;
-            _homeVm.NotifyDeviceModified(_device, $"{_device.Name} 切换为{_device.PurifierModeDisplay}净化");
+            _homeVm.NotifyDeviceModified(_device, $"{_device.Name} 切换为{_device.PurifierModeDisplay}净化", DeviceControlKind.PurifierMode);
             RenderAll();
         }
     }
@@ -332,13 +335,13 @@ public sealed partial class DeviceDetailDialog : ContentDialog
         {
             _device.VacuumStatus = VacuumStatus.Paused;
             _device.IsOn = false;
-            _homeVm.NotifyDeviceModified(_device, $"{_device.Name} 已暂停清扫");
+            _homeVm.NotifyDeviceModified(_device, $"{_device.Name} 已暂停清扫", DeviceControlKind.VacuumPause);
         }
         else
         {
             _device.VacuumStatus = VacuumStatus.Cleaning;
             _device.IsOn = true;
-            _homeVm.NotifyDeviceModified(_device, $"{_device.Name} 开始全屋清扫");
+            _homeVm.NotifyDeviceModified(_device, $"{_device.Name} 开始全屋清扫", DeviceControlKind.VacuumStart);
         }
         RenderAll();
     }
@@ -347,7 +350,7 @@ public sealed partial class DeviceDetailDialog : ContentDialog
     {
         _device.VacuumStatus = VacuumStatus.Returning;
         _device.IsOn = false;
-        _homeVm.NotifyDeviceModified(_device, $"{_device.Name} 正在返回基站充电");
+        _homeVm.NotifyDeviceModified(_device, $"{_device.Name} 正在返回基站充电", DeviceControlKind.VacuumDock);
         RenderAll();
     }
 
@@ -355,7 +358,7 @@ public sealed partial class DeviceDetailDialog : ContentDialog
     {
         _device.IsPlaying = !_device.IsPlaying;
         if (_device.IsPlaying) _device.IsOn = true;
-        _homeVm.NotifyDeviceModified(_device, $"{_device.Name} {(_device.IsPlaying ? "开始播放" : "已暂停")}");
+        _homeVm.NotifyDeviceModified(_device, $"{_device.Name} {(_device.IsPlaying ? "开始播放" : "已暂停")}", DeviceControlKind.SpeakerPlayPause);
         RenderAll();
     }
 
@@ -363,7 +366,76 @@ public sealed partial class DeviceDetailDialog : ContentDialog
     {
         if (_isSyncing || _device is null) return;
         _device.Volume = (int)Math.Round(e.NewValue);
-        _homeVm.NotifyDeviceModified(_device);
+        _homeVm.NotifyDeviceModified(_device, controlKind: DeviceControlKind.Volume, debounce: true);
         RenderAll();
+    }
+
+    private async void MiotDebugRead_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_device.IsProtocolDevice)
+        {
+            DebugOutputText.Text = "当前设备缺少协议 DID。";
+            return;
+        }
+
+        if (!ushort.TryParse(DebugSiidBox.Text.Trim(), out var siid) ||
+            !ushort.TryParse(DebugPiidBox.Text.Trim(), out var piid))
+        {
+            DebugOutputText.Text = "siid 和 piid 必须为正整数。";
+            return;
+        }
+
+        DebugOutputText.Text = "正在经米家云端读取属性...";
+        try
+        {
+            using var doc = await _homeVm.ReadRawMiotPropertyAsync(_device.ProtocolDid, siid, piid);
+            DebugOutputText.Text = doc is not null
+                ? JsonSerializer.Serialize(doc.RootElement, new JsonSerializerOptions { WriteIndented = true })
+                : "无响应";
+        }
+        catch (Exception ex)
+        {
+            DebugOutputText.Text = $"读取失败：{ex.Message}";
+        }
+    }
+
+    private async void MiotDebugWrite_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_device.IsProtocolDevice)
+        {
+            DebugOutputText.Text = "当前设备缺少协议 DID。";
+            return;
+        }
+
+        if (!ushort.TryParse(DebugSiidBox.Text.Trim(), out var siid) ||
+            !ushort.TryParse(DebugPiidBox.Text.Trim(), out var piid))
+        {
+            DebugOutputText.Text = "siid 和 piid 必须为正整数。";
+            return;
+        }
+
+        JsonNode? parsedValue;
+        try
+        {
+            parsedValue = JsonNode.Parse(DebugValueBox.Text.Trim());
+        }
+        catch (Exception ex)
+        {
+            DebugOutputText.Text = $"JSON 值解析失败：{ex.Message}";
+            return;
+        }
+
+        DebugOutputText.Text = "正在经米家云端写入属性...";
+        try
+        {
+            using var doc = await _homeVm.WriteRawMiotPropertyAsync(_device.ProtocolDid, siid, piid, parsedValue);
+            DebugOutputText.Text = doc is not null
+                ? JsonSerializer.Serialize(doc.RootElement, new JsonSerializerOptions { WriteIndented = true })
+                : "无响应";
+        }
+        catch (Exception ex)
+        {
+            DebugOutputText.Text = $"写入失败：{ex.Message}";
+        }
     }
 }

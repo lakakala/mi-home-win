@@ -15,7 +15,7 @@
         <Grid Grid.Row="0">
             <StackPanel Spacing="2">
                 <TextBlock Text="智能与自动化" Style="{StaticResource MiPageTitleStyle}" />
-                <TextBlock Text="iPad 分栏式规则工作台 · 左侧选择场景或规则，右侧查看详情并一键模拟触发" Style="{StaticResource MiCaptionMutedStyle}" />
+                <TextBlock Text="米家云端分栏式场景工作台 · 左侧选择场景或自动化，右侧查看详情并经云端一键触发" Style="{StaticResource MiCaptionMutedStyle}" />
             </StackPanel>
 
             <Border
@@ -255,10 +255,10 @@
                                 <Button
                                     HorizontalAlignment="Right"
                                     Style="{StaticResource MiPrimaryPillButtonStyle}"
-                                    Click="SimulateAutomation_Click">
+                                    Click="TriggerAutomation_Click">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <FontIcon Glyph="&#xE768;" FontSize="13" />
-                                        <TextBlock Text="立即模拟触发" />
+                                        <TextBlock Text="尝试云端触发" />
                                     </StackPanel>
                                 </Button>
                             </Grid>

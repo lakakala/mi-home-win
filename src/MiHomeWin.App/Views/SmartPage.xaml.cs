@@ -52,8 +52,12 @@ public sealed partial class SmartPage : Page
     private void Vm_DatasetLoaded(object? sender, EventArgs e)
     {
         if (!IsLoaded) return;
-        RefreshListSnapshots();
-        RenderInspector();
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (!IsLoaded) return;
+            RefreshListSnapshots();
+            RenderInspector();
+        });
     }
 
     private void RefreshListSnapshots()
@@ -208,9 +212,9 @@ public sealed partial class SmartPage : Page
         }
     }
 
-    private void SimulateAutomation_Click(object sender, RoutedEventArgs e)
+    private void TriggerAutomation_Click(object sender, RoutedEventArgs e)
     {
-        Vm.SimulateSelectedAutomation();
+        Vm.TriggerSelectedAutomation();
         RenderInspector();
     }
 

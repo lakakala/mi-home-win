@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -22,6 +23,8 @@ public sealed partial class SettingsPage : Page
     private void SettingsPage_Loaded(object sender, RoutedEventArgs e)
     {
         Vm.Shell.VisualPreferencesChanged += Shell_VisualPreferencesChanged;
+        Vm.Shell.HomeDatasetChanged += Shell_HomeDatasetChanged;
+        Vm.Shell.PropertyChanged += Shell_PropertyChanged;
         ActualThemeChanged += SettingsPage_ActualThemeChanged;
         SyncUiState();
     }
@@ -29,6 +32,8 @@ public sealed partial class SettingsPage : Page
     private void SettingsPage_Unloaded(object sender, RoutedEventArgs e)
     {
         Vm.Shell.VisualPreferencesChanged -= Shell_VisualPreferencesChanged;
+        Vm.Shell.HomeDatasetChanged -= Shell_HomeDatasetChanged;
+        Vm.Shell.PropertyChanged -= Shell_PropertyChanged;
         ActualThemeChanged -= SettingsPage_ActualThemeChanged;
     }
 
@@ -39,7 +44,22 @@ public sealed partial class SettingsPage : Page
 
     private void Shell_VisualPreferencesChanged(object? sender, EventArgs e)
     {
-        if (IsLoaded) SyncUiState();
+        if (IsLoaded) DispatcherQueue.TryEnqueue(SyncUiState);
+    }
+
+    private void Shell_HomeDatasetChanged(object? sender, EventArgs e)
+    {
+        if (IsLoaded) DispatcherQueue.TryEnqueue(SyncUiState);
+    }
+
+    private void Shell_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (IsLoaded && e.PropertyName is nameof(ShellViewModel.IsBusySyncing)
+            or nameof(ShellViewModel.LastSyncText)
+            or nameof(ShellViewModel.CloudUserId))
+        {
+            DispatcherQueue.TryEnqueue(SyncUiState);
+        }
     }
 
     private void SyncUiState()
@@ -47,6 +67,13 @@ public sealed partial class SettingsPage : Page
         _isInitializing = true;
         try
         {
+            AccountUidText.Text = string.IsNullOrEmpty(Vm.Shell.CloudUserId)
+                ? "未登录"
+                : $"小米账号 UID：{Vm.Shell.CloudUserId} · 服务器区域 {Vm.Shell.CloudCountry.ToUpperInvariant()}";
+            AccountSyncMetaText.Text = $"上次云端同步：{Vm.Shell.LastSyncText} · 凭据已使用 Windows DPAPI 加密保护";
+            SyncCloudBtn.IsEnabled = !Vm.Shell.IsBusySyncing;
+            SyncCloudBtnText.Text = Vm.Shell.IsBusySyncing ? "正在同步..." : "立即同步云端设备";
+
             SettingsHomeCombo.ItemsSource = Vm.Shell.Homes.ToList();
             SettingsHomeCombo.SelectedItem = Vm.Shell.SelectedHome;
             CurrentHomeAddressText.Text = Vm.Shell.SelectedHome?.AddressHint ?? string.Empty;
@@ -90,12 +117,12 @@ public sealed partial class SettingsPage : Page
         }
     }
 
-    private void SettingsHomeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void SettingsHomeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_isInitializing) return;
         if (SettingsHomeCombo.SelectedItem is SmartHome home)
         {
-            Vm.Shell.SwitchHomeById(home.Id);
+            await Vm.Shell.SwitchHomeByIdAsync(home.Id);
             CurrentHomeAddressText.Text = home.AddressHint;
         }
     }
@@ -127,5 +154,13 @@ public sealed partial class SettingsPage : Page
         }
     }
 
-    private void ResetSimulation_Click(object sender, RoutedEventArgs e) => Vm.ResetSimulation();
+    private async void SyncCloud_Click(object sender, RoutedEventArgs e)
+    {
+        await Vm.SyncCloudNowAsync();
+    }
+
+    private async void SignOut_Click(object sender, RoutedEventArgs e)
+    {
+        await Vm.SignOutAsync();
+    }
 }

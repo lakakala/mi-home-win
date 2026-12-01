@@ -21,7 +21,7 @@ public partial class CameraWallViewModel : ObservableObject
     private bool _isAllMuted = true;
 
     [ObservableProperty]
-    private string _onlineCountLabel = "4/4 在线";
+    private string _onlineCountLabel = "0/0 路在线";
 
     public CameraWallViewModel(ShellViewModel shell)
     {
@@ -41,6 +41,13 @@ public partial class CameraWallViewModel : ObservableObject
         OnlineCountLabel = $"{online}/{Cameras.Count} 路在线";
     }
 
+    public void Clear()
+    {
+        Cameras.Clear();
+        SelectedCamera = null;
+        OnlineCountLabel = "0/0 路在线";
+    }
+
     [RelayCommand]
     public void SetLayout(CameraLayoutMode mode)
     {
@@ -55,7 +62,7 @@ public partial class CameraWallViewModel : ObservableObject
         {
             cam.IsMuted = IsAllMuted;
         }
-        _shell.ShowToast(IsAllMuted ? "监控墙已全部静音" : "监控墙已开启监听声音（模拟）");
+        _shell.ShowToast(IsAllMuted ? "监控墙已全部静音" : "监控墙已取消静音");
     }
 
     [RelayCommand]
@@ -63,8 +70,8 @@ public partial class CameraWallViewModel : ObservableObject
     {
         var target = camera ?? SelectedCamera;
         if (target is null) return;
-        _shell.RecordActivity(ActivityCategory.Security, $"摄像机抓拍「{target.Name}」", $"{target.ResolutionBadge} · 模拟画面已保存", target.RoomName, "Security");
-        _shell.ShowToast($"已保存「{target.Name}」模拟抓拍截图");
+        _shell.RecordActivity(ActivityCategory.Security, $"摄像机状态记录「{target.Name}」", target.ModelName, target.RoomName, "Security");
+        _shell.ShowToast($"「{target.Name}」云端实时视频流拉取尚未接入");
     }
 
     [RelayCommand]
@@ -84,7 +91,7 @@ public partial class CameraWallViewModel : ObservableObject
     {
         if (SelectedCamera is null) return;
         SelectedCamera.ResetPtz();
-        _shell.ShowToast($"「{SelectedCamera.Name}」云台已归中复位");
+        _shell.ShowToast($"「{SelectedCamera.Name}」云台角度已复位");
     }
 
     private void MoveSelectedPtz(int dPan, int dTilt, string directionLabel)

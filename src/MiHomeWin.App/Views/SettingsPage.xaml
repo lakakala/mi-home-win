@@ -7,11 +7,57 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="26,22,26,34">
         <StackPanel MaxWidth="860" HorizontalAlignment="Left" Spacing="20">
             <StackPanel Spacing="2">
-                <TextBlock Text="设置与家庭管理" Style="{StaticResource MiPageTitleStyle}" />
-                <TextBlock Text="自定义 Win11 原生材质、深浅色主题、卡片密度及模拟家庭数据集" Style="{StaticResource MiCaptionMutedStyle}" />
+                <TextBlock Text="设置与小米账号" Style="{StaticResource MiPageTitleStyle}" />
+                <TextBlock Text="管理米家云端连接、切换家庭及自定义 Win11 原生材质与主题" Style="{StaticResource MiCaptionMutedStyle}" />
             </StackPanel>
 
-            <!-- 1. Home Management Card -->
+            <!-- 1. Xiaomi Cloud Account Card -->
+            <Border Style="{StaticResource MiCardBorderStyle}">
+                <StackPanel Spacing="14">
+                    <Grid>
+                        <TextBlock Text="小米账号与米家云端" Style="{StaticResource MiSectionHeaderStyle}" VerticalAlignment="Center" />
+                        <Border
+                            HorizontalAlignment="Right"
+                            CornerRadius="10"
+                            Padding="10,3"
+                            Background="{ThemeResource MiBrandSoftBrush}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Ellipse Width="7" Height="7" Fill="{ThemeResource MiBrandBrush}" VerticalAlignment="Center" />
+                                <TextBlock Text="ENCRYPT-RC4 云端直连" FontSize="11.5" FontWeight="SemiBold" Foreground="{ThemeResource MiBrandBrush}" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <StackPanel Spacing="3">
+                        <TextBlock x:Name="AccountUidText" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                        <TextBlock x:Name="AccountSyncMetaText" FontSize="12" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Button
+                            x:Name="SyncCloudBtn"
+                            Style="{StaticResource MiPrimaryPillButtonStyle}"
+                            Click="SyncCloud_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xE72C;" FontSize="13" />
+                                <TextBlock x:Name="SyncCloudBtnText" Text="立即同步云端设备" />
+                            </StackPanel>
+                        </Button>
+
+                        <Button
+                            CornerRadius="18"
+                            Padding="16,9"
+                            Click="SignOut_Click">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon Glyph="&#xF3B1;" FontSize="13" />
+                                <TextBlock Text="退出登录" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- 2. Home Management Card -->
             <Border Style="{StaticResource MiCardBorderStyle}">
                 <StackPanel Spacing="14">
                     <TextBlock Text="家庭切换" Style="{StaticResource MiSectionHeaderStyle}" />
@@ -35,7 +81,7 @@
                 </StackPanel>
             </Border>
 
-            <!-- 2. Appearance & Win11 Material Card -->
+            <!-- 3. Appearance & Win11 Material Card -->
             <Border Style="{StaticResource MiCardBorderStyle}">
                 <StackPanel Spacing="18">
                     <TextBlock Text="外观与 Windows 11 融合" Style="{StaticResource MiSectionHeaderStyle}" />
@@ -87,29 +133,6 @@
                             <Button x:Name="DensityCompactBtn" Content="紧凑 (高密度)" CornerRadius="14" Padding="14,6" Click="DensityCompact_Click" />
                         </StackPanel>
                     </Grid>
-                </StackPanel>
-            </Border>
-
-            <!-- 3. Mock Data & Future Mi Home API Architecture Card -->
-            <Border Style="{StaticResource MiCardBorderStyle}">
-                <StackPanel Spacing="14">
-                    <TextBlock Text="离线演示模式与后续扩展" Style="{StaticResource MiSectionHeaderStyle}" />
-                    <TextBlock
-                        Text="当前客户端运行在纯前端模拟模式（MockSmartHomeDataService），暂未连接小米账号或局域网设备。底层已通过 ISmartHomeDataService 解耦数据源，未来接入米家云端协议或本地 MiIO / Matter 网关时无需重写任何 XAML 页面。"
-                        FontSize="12.5"
-                        TextWrapping="Wrap"
-                        Foreground="{ThemeResource MiTextSecondaryBrush}" />
-
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <Button
-                            Style="{StaticResource MiPrimaryPillButtonStyle}"
-                            Click="ResetSimulation_Click">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Glyph="&#xE72C;" FontSize="13" />
-                                <TextBlock Text="重置当前家庭模拟状态" />
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
                 </StackPanel>
             </Border>
         </StackPanel>

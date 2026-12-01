@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using MiHomeWin.App.Services;
 using MiHomeWin.Core.Services;
 using MiHomeWin.Core.ViewModels;
 
@@ -13,8 +14,15 @@ public partial class App : Application
     {
         InitializeComponent();
         UnhandledException += App_UnhandledException;
-        ISmartHomeDataService dataService = new MockSmartHomeDataService();
-        ShellVm = new ShellViewModel(dataService);
+
+        var localAppDir = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "MiHomeWin");
+        var specCacheDir = Path.Combine(localAppDir, "spec_cache");
+
+        ISmartHomeDataService dataService = new MiHomeCloudDataService(specCacheDir);
+        ICredentialStore credentialStore = new DpapiCredentialStore();
+        ShellVm = new ShellViewModel(dataService, credentialStore);
     }
 
     private void App_UnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)

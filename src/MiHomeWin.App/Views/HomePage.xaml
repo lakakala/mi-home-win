@@ -97,11 +97,11 @@
             </Grid>
 
             <!-- 2. Quick Manual Scenes Horizontal Carousel -->
-            <StackPanel Spacing="10">
+            <StackPanel Spacing="10" Visibility="{x:Bind Vm.HasQuickScenes, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
                 <Grid>
                     <TextBlock Text="快捷场景" Style="{StaticResource MiSectionHeaderStyle}" />
                     <TextBlock
-                        Text="点击即可联动控制多台模拟设备"
+                        Text="点击即可经米家云端一键触发场景"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Center"
                         Style="{StaticResource MiCaptionMutedStyle}" />
@@ -220,7 +220,7 @@
                 <StackPanel HorizontalAlignment="Center" Spacing="10">
                     <FontIcon Glyph="&#xE721;" FontSize="32" Foreground="{ThemeResource MiTextMutedBrush}" />
                     <TextBlock Text="未找到匹配的智能设备" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="{ThemeResource MiTextPrimaryBrush}" />
-                    <TextBlock Text="尝试切换其他房间、品类筛选，或点击右上角「添加设备」新增模拟设备" FontSize="12.5" HorizontalAlignment="Center" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                    <TextBlock Text="尝试切换其他房间、品类筛选，或点击右上角「同步云端」刷新设备列表" FontSize="12.5" HorizontalAlignment="Center" Foreground="{ThemeResource MiTextSecondaryBrush}" />
                 </StackPanel>
             </Border>
         </StackPanel>

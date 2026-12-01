@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using MiHomeWin.App.Controls;
 using MiHomeWin.Core.Models;
+using MiHomeWin.Core.Services;
 using MiHomeWin.Core.ViewModels;
 
 namespace MiHomeWin.App.Views;
@@ -60,15 +61,22 @@ public sealed partial class HomePage : Page
     private void Shell_HomeDatasetChanged(object? sender, EventArgs e)
     {
         if (!IsLoaded) return;
-        BuildRoomTabs();
-        BuildCategoryChips();
-        RefreshRepeaterSnapshots();
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (!IsLoaded) return;
+            BuildRoomTabs();
+            BuildCategoryChips();
+            RefreshRepeaterSnapshots();
+        });
     }
 
     private void Vm_ListsUpdated(object? sender, EventArgs e)
     {
         if (!IsLoaded) return;
-        RefreshRepeaterSnapshots();
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (IsLoaded) RefreshRepeaterSnapshots();
+        });
     }
 
     private void RefreshRepeaterSnapshots()
@@ -180,8 +188,8 @@ public sealed partial class HomePage : Page
     private void DeviceCard_TemperatureStepped(object? sender, (SmartDevice Device, double Delta) e)
         => Vm.AdjustDeviceTemperature(e.Device, e.Delta);
 
-    private void DeviceCard_InlineUpdated(object? sender, (SmartDevice Device, string Description) e)
-        => Vm.NotifyDeviceModified(e.Device, e.Description);
+    private void DeviceCard_InlineUpdated(object? sender, (SmartDevice Device, string Description, DeviceControlKind Kind, bool Debounce) e)
+        => Vm.NotifyDeviceModified(e.Device, e.Description, e.Kind, e.Debounce);
 
     private async void DeviceCard_CardClicked(object? sender, SmartDevice device)
     {

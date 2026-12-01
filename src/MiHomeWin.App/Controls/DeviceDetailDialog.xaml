@@ -412,16 +412,48 @@
             </StackPanel>
         </Grid>
 
-        <!-- Footer Status Hint -->
-        <Border
-            Grid.Row="2"
-            CornerRadius="12"
-            Padding="12,8"
-            Background="{ThemeResource MiSubtleSurfaceBrush}">
-            <Grid>
-                <TextBlock x:Name="FooterModelText" FontSize="12" Foreground="{ThemeResource MiTextSecondaryBrush}" />
-                <TextBlock Text="本地模拟模式" FontSize="11" HorizontalAlignment="Right" Foreground="{ThemeResource MiTextMutedBrush}" />
-            </Grid>
-        </Border>
+        <!-- Footer Status Hint + Collapsible MIoT-Spec Debugger -->
+        <StackPanel Grid.Row="2" Spacing="10">
+            <Expander
+                x:Name="MiotDebugExpander"
+                Header="MIoT-Spec 原生云端属性调试"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Stretch"
+                CornerRadius="14">
+                <StackPanel Spacing="10">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="72" />
+                            <ColumnDefinition Width="72" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="DebugSiidBox" Grid.Column="0" Header="siid" Text="2" />
+                        <TextBox x:Name="DebugPiidBox" Grid.Column="1" Header="piid" Text="1" />
+                        <TextBox x:Name="DebugValueBox" Grid.Column="2" Header="写入值 (JSON)" PlaceholderText="如 true / 50" />
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button CornerRadius="12" Padding="14,6" Content="读取属性" Click="MiotDebugRead_Click" />
+                        <Button CornerRadius="12" Padding="14,6" Content="写入属性" Click="MiotDebugWrite_Click" />
+                    </StackPanel>
+                    <TextBlock
+                        x:Name="DebugOutputText"
+                        FontFamily="Consolas"
+                        FontSize="11.5"
+                        TextWrapping="Wrap"
+                        Foreground="{ThemeResource MiTextSecondaryBrush}"
+                        Text="输入 siid / piid 可直接经米家云端读写该设备属性。" />
+                </StackPanel>
+            </Expander>
+
+            <Border
+                CornerRadius="12"
+                Padding="12,8"
+                Background="{ThemeResource MiSubtleSurfaceBrush}">
+                <Grid>
+                    <TextBlock x:Name="FooterModelText" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                    <TextBlock Text="米家云端 · MIoT-Spec" FontSize="11" HorizontalAlignment="Right" Foreground="{ThemeResource MiBrandBrush}" />
+                </Grid>
+            </Border>
+        </StackPanel>
     </Grid>
 </ContentDialog>

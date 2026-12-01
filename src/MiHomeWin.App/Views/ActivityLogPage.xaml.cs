@@ -44,7 +44,11 @@ public sealed partial class ActivityLogPage : Page
 
     private void Vm_EntriesUpdated(object? sender, EventArgs e)
     {
-        if (IsLoaded) ActivityRepeater.ItemsSource = Vm.FilteredEntries.ToList();
+        if (!IsLoaded) return;
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (IsLoaded) ActivityRepeater.ItemsSource = Vm.FilteredEntries.ToList();
+        });
     }
 
     private void Vm_PropertyChanged(object? sender, PropertyChangedEventArgs e)
