@@ -91,6 +91,21 @@
             <!-- Right Quick Actions -->
             <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                 <Button
+                    x:Name="UpdateAvailableButton"
+                    CornerRadius="16"
+                    Padding="12,6"
+                    Background="{ThemeResource MiBrandBrush}"
+                    BorderThickness="0"
+                    Visibility="Collapsed"
+                    Click="UpdateAvailable_Click"
+                    ToolTipService.ToolTip="发现 MiHomeWin 新版本，点击查看更新或立即升级">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE896;" FontSize="12" Foreground="#FFFFFF" />
+                        <TextBlock x:Name="UpdateAvailableLabel" Text="发现新版本" FontSize="12.5" FontWeight="SemiBold" Foreground="#FFFFFF" />
+                    </StackPanel>
+                </Button>
+
+                <Button
                     x:Name="SyncNowButton"
                     CornerRadius="16"
                     Padding="12,6"

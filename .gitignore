@@ -11,6 +11,7 @@ TestResults/
 AppPackages/
 BundleArtifacts/
 publish/
+artifacts/
 
 # Runtime & diagnostic logs
 *.log

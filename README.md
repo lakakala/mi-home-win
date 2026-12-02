@@ -50,3 +50,21 @@ dotnet build MiHomeWin.sln -c Debug -p:Platform=x64
 # 深色模式启动
 .\MiHomeWin.App.exe --theme=dark
 ```
+
+## 打包 Windows 安装包（Inno Setup）
+
+客户端支持发布为 **x64 完全独立版**（内置 `.NET 10` 运行时与 `Windows App SDK 1.8`，目标电脑无需安装任何运行库）并打包为单个 Inno Setup `.exe` 安装包（附 `.sha256` 校验文件）：
+
+```powershell
+# 1. 首次在本地安装 Inno Setup 6
+winget install JRSoftware.InnoSetup
+
+# 2. 一键运行测试、发布并打包安装包（产物输出至 artifacts/installer/）
+pwsh -File scripts/package-installer.ps1 -Version 1.0.0
+```
+
+## GitHub Actions 自动编译发布与应用内自动升级
+
+- **CI 工作流**（[ci.yml](.github/workflows/ci.yml)）：推送或提交 PR 至 `main` 时，自动在 `windows-2025` Runner 上编译 `Release|x64`、运行全部单元测试、生成 Inno Setup 安装包并上传至 Actions Artifacts。
+- **Release 工作流**（[release.yml](.github/workflows/release.yml)）：推送 `v*` 标签（如 `git tag v1.0.0 && git push origin v1.0.0`）或在 GitHub Actions 页面手动触发 `Release`，自动编译打包并发布至 **GitHub Releases**（自动附带 `MiHomeWin-Setup-<version>-win-x64.exe` 与 `.sha256` 校验文件）。
+- **应用内自动升级**：客户端启动 3 秒后静默检查 GitHub Releases 新版本（可在「设置 → 版本与自动更新」中手动检查或开关），下载前自动校验 `.sha256` 完整性，校验通过后以静默模式覆盖升级并自动重启，原有登录凭据与本地缓存不受影响。

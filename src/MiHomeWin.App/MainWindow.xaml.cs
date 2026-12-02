@@ -38,6 +38,7 @@ public sealed partial class MainWindow : Window
         UpdateAuthVisibility();
 
         _shell.PropertyChanged += Shell_PropertyChanged;
+        _shell.UpdateVm.PropertyChanged += UpdateVm_PropertyChanged;
         _shell.ToastRequested += Shell_ToastRequested;
         _shell.VisualPreferencesChanged += (_, _) => RunOnUiThread(ApplyVisualPreferences);
         _shell.HomeDatasetChanged += (_, _) => RunOnUiThread(BindShellData);
@@ -46,6 +47,7 @@ public sealed partial class MainWindow : Window
         SizeChanged += MainWindow_SizeChanged;
 
         _ = _shell.InitializeSessionAsync();
+        _ = CheckForUpdatesDelayedAsync();
     }
 
     private void RunOnUiThread(Action action)
@@ -67,6 +69,12 @@ public sealed partial class MainWindow : Window
 
         if (AppWindow is not null)
         {
+            var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
+            if (File.Exists(iconPath))
+            {
+                AppWindow.SetIcon(iconPath);
+            }
+
             AppWindow.Resize(new SizeInt32(1380, 860));
 
             var displayArea = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
@@ -355,6 +363,125 @@ public sealed partial class MainWindow : Window
         if (sender is Button btn && btn.Tag is string roomId)
         {
             _shell.NavigateToRoom(roomId);
+        }
+    }
+
+    private async Task CheckForUpdatesDelayedAsync()
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(3));
+            await _shell.UpdateVm.CheckOnStartupAsync();
+            RunOnUiThread(RefreshUpdateBadge);
+        }
+        catch
+        {
+            // Never interrupt startup on background update check errors.
+        }
+    }
+
+    private void UpdateVm_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(AppUpdateViewModel.HasVisibleUpdateBanner)
+            or nameof(AppUpdateViewModel.AvailableUpdate)
+            or nameof(AppUpdateViewModel.State)
+            or nameof(AppUpdateViewModel.DownloadProgressPercent))
+        {
+            RunOnUiThread(RefreshUpdateBadge);
+        }
+    }
+
+    private void RefreshUpdateBadge()
+    {
+        var vm = _shell.UpdateVm;
+        if (vm.IsDownloading && vm.AvailableUpdate is not null)
+        {
+            UpdateAvailableButton.Visibility = Visibility.Visible;
+            UpdateAvailableLabel.Text = vm.State == AppUpdateState.Verifying
+                ? "校验更新..."
+                : $"下载中 {vm.DownloadProgressPercent:0}%";
+            return;
+        }
+
+        if (vm.HasVisibleUpdateBanner && vm.AvailableUpdate is not null)
+        {
+            UpdateAvailableButton.Visibility = Visibility.Visible;
+            UpdateAvailableLabel.Text = $"更新 v{vm.AvailableUpdate.Version}";
+        }
+        else
+        {
+            UpdateAvailableButton.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private async void UpdateAvailable_Click(object sender, RoutedEventArgs e)
+    {
+        var vm = _shell.UpdateVm;
+        if (vm.AvailableUpdate is null) return;
+
+        if (vm.IsDownloading && _shell.IsAuthenticated)
+        {
+            _shell.NavigateToSection(AppSection.Settings);
+            return;
+        }
+
+        if (Content?.XamlRoot is null) return;
+
+        var update = vm.AvailableUpdate;
+        var sizeText = update.InstallerSizeBytes > 0
+            ? $"{update.InstallerSizeBytes / (1024.0 * 1024.0):0.0} MB"
+            : "未知大小";
+        var notes = string.IsNullOrWhiteSpace(update.ReleaseNotes)
+            ? "包含功能优化与问题修复，升级过程将自动保留您的本地小米账号登录状态。"
+            : update.ReleaseNotes;
+
+        var panel = new StackPanel { Spacing = 10, MinWidth = 380 };
+        panel.Children.Add(new TextBlock
+        {
+            Text = $"当前版本：v{vm.CurrentVersion}  →  最新版本：v{update.Version}（{sizeText}）",
+            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+            TextWrapping = TextWrapping.Wrap
+        });
+        panel.Children.Add(new ScrollViewer
+        {
+            MaxHeight = 220,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            Content = new TextBlock
+            {
+                Text = notes,
+                TextWrapping = TextWrapping.Wrap,
+                FontSize = 12.5,
+                Opacity = 0.88
+            }
+        });
+
+        var dialog = new ContentDialog
+        {
+            XamlRoot = Content.XamlRoot,
+            Title = $"发现新版本 · {update.ReleaseName}",
+            Content = panel,
+            PrimaryButtonText = vm.IsDownloading ? "查看下载进度" : "立即下载并更新",
+            SecondaryButtonText = "忽略此版本",
+            CloseButtonText = "稍后",
+            DefaultButton = ContentDialogButton.Primary
+        };
+
+        var result = await dialog.ShowAsync();
+        if (result == ContentDialogResult.Primary)
+        {
+            if (_shell.IsAuthenticated)
+            {
+                _shell.NavigateToSection(AppSection.Settings);
+            }
+
+            if (!vm.IsDownloading)
+            {
+                _ = vm.DownloadAndInstallAsync(App.RequestGracefulExit);
+            }
+        }
+        else if (result == ContentDialogResult.Secondary)
+        {
+            await vm.SkipAvailableVersionAsync();
         }
     }
 }

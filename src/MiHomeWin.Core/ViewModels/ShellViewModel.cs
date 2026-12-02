@@ -21,6 +21,7 @@ public partial class ShellViewModel : ObservableObject
     public CameraWallViewModel CameraWallVm { get; }
     public ActivityLogViewModel ActivityLogVm { get; }
     public SettingsViewModel SettingsVm { get; }
+    public AppUpdateViewModel UpdateVm { get; }
 
     [ObservableProperty]
     private SmartHome? _selectedHome;
@@ -81,7 +82,12 @@ public partial class ShellViewModel : ObservableObject
     public event EventHandler? HomeDatasetChanged;
     public event EventHandler? AuthenticationChanged;
 
-    public ShellViewModel(ISmartHomeDataService dataService, ICredentialStore? credentialStore = null)
+    public ShellViewModel(
+        ISmartHomeDataService dataService,
+        ICredentialStore? credentialStore = null,
+        IAppUpdateService? updateService = null,
+        IUpdatePreferencesStore? updatePreferencesStore = null,
+        IUpdateInstallerLauncher? updateLauncher = null)
     {
         _dataService = dataService;
         _credentialStore = credentialStore ?? new InMemoryCredentialStore();
@@ -91,6 +97,11 @@ public partial class ShellViewModel : ObservableObject
         CameraWallVm = new CameraWallViewModel(this);
         ActivityLogVm = new ActivityLogViewModel();
         SettingsVm = new SettingsViewModel(this);
+        UpdateVm = new AppUpdateViewModel(
+            this,
+            updateService ?? new NullAppUpdateService(),
+            updatePreferencesStore ?? new InMemoryUpdatePreferencesStore(),
+            updateLauncher ?? new NullUpdateInstallerLauncher());
     }
 
     /// <summary>
