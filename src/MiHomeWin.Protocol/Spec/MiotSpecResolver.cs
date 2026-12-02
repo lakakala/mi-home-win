@@ -111,6 +111,11 @@ public sealed class MiotSpecResolver : IDisposable
                     var sp = new SpecProperty(siid, piid);
                     var range = TryParseValueRange(prop);
                     var valueList = TryParseValueList(prop);
+                    var isReadable = IsPropertyReadable(prop);
+                    if (!isReadable)
+                    {
+                        binding.NonReadableProperties.Add(sp);
+                    }
 
                     MapProperty(binding, svcName, propName, sp, range, valueList);
                 }
@@ -237,29 +242,42 @@ public sealed class MiotSpecResolver : IDisposable
         SpecValueRange? range,
         List<(int Value, string Description)> valueList)
     {
+        var svc = svcName.ToLowerInvariant();
+        // Never bind primary device power/lighting controls from auxiliary LED, Wi-Fi, or custom services.
+        if (svc is "indicator-light" or "night-light" or "backlight" or "wifi" or "guest-wifi"
+            or "alarm" or "buzzer" or "screen" or "identify" or "remote-control-management"
+            or "physical-controls-locked" or "no-disturb" or "custom" or "custom-function"
+            or "set" or "auxiliary-switch" or "switch-sensor")
+        {
+            return;
+        }
+
         switch (propName.ToLowerInvariant())
         {
             case "on":
                 if (binding.Power is null &&
-                    svcName is "light" or "switch" or "outlet" or "air-conditioner" or "air-purifier"
-                        or "humidifier" or "fan" or "heater" or "television" or "kettle")
-                {
-                    binding.Power = sp;
-                }
-                else if (binding.Power is null)
+                    svc is "light" or "switch" or "outlet" or "air-conditioner" or "air-purifier"
+                        or "humidifier" or "dehumidifier" or "fan" or "heater" or "television"
+                        or "kettle" or "washer" or "dishwasher" or "oven" or "microwave-oven" or "cooker")
                 {
                     binding.Power = sp;
                 }
                 break;
 
             case "brightness":
-                binding.Brightness ??= sp;
-                binding.BrightnessRange ??= range;
+                if (svc == "light")
+                {
+                    binding.Brightness ??= sp;
+                    binding.BrightnessRange ??= range;
+                }
                 break;
 
             case "color-temperature":
-                binding.ColorTemperature ??= sp;
-                binding.ColorTempRange ??= range;
+                if (svc == "light")
+                {
+                    binding.ColorTemperature ??= sp;
+                    binding.ColorTempRange ??= range;
+                }
                 break;
 
             case "target-temperature":
@@ -284,19 +302,15 @@ public sealed class MiotSpecResolver : IDisposable
                 break;
 
             case "mode":
-                if (svcName == "air-conditioner" && binding.AcMode is null)
+                if (svc == "air-conditioner" && binding.AcMode is null)
                 {
                     binding.AcMode = sp;
                     PopulateEnumMaps(valueList, binding.AcModeNameToValue, binding.AcModeValueToName);
                 }
-                else if (svcName == "air-purifier" && binding.PurifierMode is null)
+                else if (svc == "air-purifier" && binding.PurifierMode is null)
                 {
                     binding.PurifierMode = sp;
                     PopulateEnumMaps(valueList, binding.PurifierModeNameToValue, binding.PurifierModeValueToName);
-                }
-                else if (svcName == "vacuum" && binding.VacuumStatus is null)
-                {
-                    // Fallback only if vacuum status is not explicitly defined
                 }
                 break;
 
@@ -309,31 +323,60 @@ public sealed class MiotSpecResolver : IDisposable
                 break;
 
             case "current-position":
-                binding.CurtainCurrentPosition ??= sp;
+                if (svc is "curtain" or "window-opener")
+                {
+                    binding.CurtainCurrentPosition ??= sp;
+                }
                 break;
 
             case "target-position":
-                binding.CurtainTargetPosition ??= sp;
+                if (svc is "curtain" or "window-opener")
+                {
+                    binding.CurtainTargetPosition ??= sp;
+                }
                 break;
 
             case "motor-control":
-                binding.CurtainMotorControl ??= sp;
+                if (svc is "curtain" or "window-opener" && binding.CurtainMotorControl is null)
+                {
+                    binding.CurtainMotorControl = sp;
+                    foreach (var (val, desc) in valueList)
+                    {
+                        if (!string.IsNullOrWhiteSpace(desc))
+                        {
+                            binding.CurtainMotorControlNameToValue.TryAdd(desc, val);
+                        }
+                    }
+                }
                 break;
 
             case "status":
-                if (svcName == "vacuum")
+                if (svc == "vacuum")
                 {
                     binding.VacuumStatus ??= sp;
                 }
                 break;
 
             case "volume":
-                binding.Volume ??= sp;
-                binding.VolumeRange ??= range;
+                if (svc is "speaker" or "television")
+                {
+                    binding.Volume ??= sp;
+                    binding.VolumeRange ??= range;
+                }
                 break;
 
             case "mute":
-                binding.Mute ??= sp;
+                if (svc is "speaker" or "television")
+                {
+                    binding.Mute ??= sp;
+                }
+                break;
+
+            case "playing-state":
+                if (svc is "play-control" or "speaker" or "television")
+                {
+                    binding.PlayingState ??= sp;
+                }
                 break;
 
             case "battery-level":
@@ -427,6 +470,26 @@ public sealed class MiotSpecResolver : IDisposable
         // Format: urn:miot-spec-v2:<kind>:<name>:<hex>[:...]
         var parts = urn.Split(':');
         return parts.Length >= 4 ? parts[3] : urn;
+    }
+
+    private static bool IsPropertyReadable(JsonElement prop)
+    {
+        if (!prop.TryGetProperty("access", out var access) || access.ValueKind != JsonValueKind.Array)
+        {
+            // Specs without an explicit access array (e.g. minimal fixtures) default to readable.
+            return true;
+        }
+
+        foreach (var item in access.EnumerateArray())
+        {
+            if (item.ValueKind == JsonValueKind.String &&
+                string.Equals(item.GetString(), "read", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static SpecValueRange? TryParseValueRange(JsonElement prop)

@@ -42,6 +42,7 @@ public sealed class DeviceSpecBinding
     public SpecProperty? CurtainCurrentPosition { get; set; }
     public SpecProperty? CurtainTargetPosition { get; set; }
     public SpecProperty? CurtainMotorControl { get; set; }
+    public Dictionary<string, int> CurtainMotorControlNameToValue { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     // Robot Vacuum
     public SpecProperty? VacuumStatus { get; set; }
@@ -53,6 +54,7 @@ public sealed class DeviceSpecBinding
     public SpecProperty? Volume { get; set; }
     public SpecValueRange? VolumeRange { get; set; }
     public SpecProperty? Mute { get; set; }
+    public SpecProperty? PlayingState { get; set; }
     public SpecAction? MediaPlay { get; set; }
     public SpecAction? MediaPause { get; set; }
 
@@ -61,23 +63,37 @@ public sealed class DeviceSpecBinding
     public SpecProperty? PowerWatts { get; set; }
 
     /// <summary>
+    /// Tracks properties explicitly marked non-readable (write-only) in the MIoT-Spec JSON.
+    /// </summary>
+    public HashSet<SpecProperty> NonReadableProperties { get; } = [];
+
+    /// <summary>
     /// Collects all readable properties needed to hydrate the UI state in one batch call.
+    /// Prefers <see cref="CurtainCurrentPosition"/> over <see cref="CurtainTargetPosition"/>
+    /// so stale target positions (often 0 after manual pull or motor-control) never overwrite
+    /// the real physical curtain position.
     /// </summary>
     public IEnumerable<SpecProperty> GetReadableProperties()
     {
         var seen = new HashSet<SpecProperty>();
+        var curtainPos = CurtainCurrentPosition is { } cp && !NonReadableProperties.Contains(cp)
+            ? CurtainCurrentPosition
+            : CurtainTargetPosition;
+
         SpecProperty?[] candidates =
         [
             Power, Brightness, ColorTemperature,
             TargetTemperature, CurrentTemperature, RelativeHumidity, Pm25Density,
             AcMode, FanLevel, PurifierMode,
-            CurtainCurrentPosition, CurtainTargetPosition,
-            VacuumStatus, Volume, BatteryLevel, PowerWatts
+            curtainPos,
+            VacuumStatus, Volume, Mute, PlayingState, BatteryLevel, PowerWatts
         ];
 
         foreach (var candidate in candidates)
         {
-            if (candidate.HasValue && seen.Add(candidate.Value))
+            if (candidate.HasValue &&
+                !NonReadableProperties.Contains(candidate.Value) &&
+                seen.Add(candidate.Value))
             {
                 yield return candidate.Value;
             }

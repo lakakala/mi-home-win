@@ -138,9 +138,10 @@ public sealed partial class DeviceCardControl : UserControl
 
             UpdateBorderBrush(isActive, accentBrush);
 
-            // Power button vs Offline badge
+            // Power button vs Curtain quick capsule vs Offline badge
             OfflineBadge.Visibility = device.IsOnline ? Visibility.Collapsed : Visibility.Visible;
             PowerButton.Visibility = device.IsOnline && device.HasPowerToggle ? Visibility.Visible : Visibility.Collapsed;
+            CurtainToggleButton.Visibility = device.HasCurtainQuickToggle ? Visibility.Visible : Visibility.Collapsed;
 
             if (device.IsOnline && device.IsOn)
             {
@@ -151,6 +152,24 @@ public sealed partial class DeviceCardControl : UserControl
             {
                 PowerButton.Background = VisualAccentHelper.GetThemeBrush(this, "MiPowerOffBgBrush");
                 PowerButton.Foreground = VisualAccentHelper.GetThemeBrush(this, "MiPowerOffFgBrush");
+            }
+
+            if (device.HasCurtainQuickToggle)
+            {
+                if (device.IsCurtainOpen)
+                {
+                    CurtainToggleLabel.Text = "全关";
+                    CurtainToggleButton.Background = softAccentBrush;
+                    CurtainToggleButton.Foreground = accentBrush;
+                    ToolTipService.SetToolTip(CurtainToggleButton, "一键全关窗帘");
+                }
+                else
+                {
+                    CurtainToggleLabel.Text = "全开";
+                    CurtainToggleButton.Background = VisualAccentHelper.GetThemeBrush(this, "MiPowerOffBgBrush");
+                    CurtainToggleButton.Foreground = VisualAccentHelper.GetThemeBrush(this, "MiTextPrimaryBrush");
+                    ToolTipService.SetToolTip(CurtainToggleButton, "一键全开窗帘");
+                }
             }
 
             // Inline control slots
@@ -292,6 +311,14 @@ public sealed partial class DeviceCardControl : UserControl
     {
         if (Device is null) return;
         PowerToggled?.Invoke(this, Device);
+    }
+
+    private void CurtainToggleButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (Device is null || !Device.HasCurtainQuickToggle) return;
+        Device.ToggleCurtainOpenClose();
+        var desc = Device.IsCurtainOpen ? $"{Device.Name} 已全开" : $"{Device.Name} 已全关";
+        DeviceInlineUpdated?.Invoke(this, (Device, desc, DeviceControlKind.CurtainPosition, false));
     }
 
     private void TempDown_Click(object sender, RoutedEventArgs e)

@@ -289,15 +289,17 @@
                     <Slider x:Name="DialogCurtainSlider" Minimum="0" Maximum="100" ValueChanged="DialogCurtainSlider_ValueChanged" />
                 </StackPanel>
 
-                <Grid ColumnSpacing="10">
+                <Grid ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <Button Grid.Column="0" HorizontalAlignment="Stretch" CornerRadius="14" Padding="0,10" Content="全开 100%" Click="CurtainFullOpen_Click" />
-                    <Button Grid.Column="1" HorizontalAlignment="Stretch" CornerRadius="14" Padding="0,10" Content="半开 50%" Click="CurtainHalf_Click" />
-                    <Button Grid.Column="2" HorizontalAlignment="Stretch" CornerRadius="14" Padding="0,10" Content="全关 0%" Click="CurtainClose_Click" />
+                    <Button x:Name="CurtainPauseBtn" Grid.Column="1" HorizontalAlignment="Stretch" CornerRadius="14" Padding="0,10" Content="暂停" Click="CurtainPause_Click" />
+                    <Button Grid.Column="2" HorizontalAlignment="Stretch" CornerRadius="14" Padding="0,10" Content="半开 50%" Click="CurtainHalf_Click" />
+                    <Button Grid.Column="3" HorizontalAlignment="Stretch" CornerRadius="14" Padding="0,10" Content="全关 0%" Click="CurtainClose_Click" />
                 </Grid>
             </StackPanel>
 

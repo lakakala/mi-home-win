@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using MiHomeWin.Core.Models;
 using MiHomeWin.Core.Services;
+using MiHomeWin.Protocol;
 using MiHomeWin.Protocol.Cloud;
 using MiHomeWin.Protocol.Crypto;
 using MiHomeWin.Protocol.Spec;
@@ -176,5 +177,151 @@ public sealed class MiHomeCloudDataServiceTests
         Assert.True(sent);
         Assert.Contains(cloudHandler.CapturedCalls, c =>
             c.Path == "/miotspec/prop/set" && c.DecryptedData.Contains("\"value\":false"));
+    }
+
+    [Fact]
+    public void ApplyPropertyResults_CurtainPrefersCurrentPositionOverStaleTargetPosition()
+    {
+        var binding = new DeviceSpecBinding
+        {
+            SpecTypeUrn = "urn:miot-spec-v2:device:curtain:0000A00C:xiaomi-acn012:1:0000D031",
+            IsResolvedFromSpec = true,
+            CurtainCurrentPosition = new SpecProperty(2, 3),
+            CurtainTargetPosition = new SpecProperty(2, 4)
+        };
+
+        var curtain = XiaomiDeviceMapper.ToSmartDevice(
+            new CloudDeviceInfo
+            {
+                Did = "did_curtain_open",
+                Model = "xiaomi.curtain.acn012",
+                Name = "卧室窗帘",
+                IsOnline = true
+            },
+            "room_bed",
+            "卧室",
+            binding);
+
+        using var doc = System.Text.Json.JsonDocument.Parse("""[100, 0]""");
+        var results = new List<SpecPropertyResult>
+        {
+            new("did_curtain_open", 2, 3, 0, doc.RootElement[0].Clone()),
+            new("did_curtain_open", 2, 4, 0, doc.RootElement[1].Clone())
+        };
+
+        XiaomiDeviceMapper.ApplyPropertyResults(curtain, results);
+
+        Assert.True(curtain.IsOn);
+        Assert.Equal(100, curtain.CurtainPosition);
+        Assert.Equal("已全开", curtain.StatusSummary);
+    }
+
+    [Fact]
+    public async Task RefreshDeviceStatesAsync_FallsBackPerDeviceWhenBatchChunkFails()
+    {
+        var batchFailedOnce = false;
+        var cloudHandler = new EncryptedCloudMockHandler((path, data) =>
+        {
+            if (path == "/miotspec/prop/get")
+            {
+                if (!batchFailedOnce && data.Contains("did_bad") && data.Contains("did_good"))
+                {
+                    batchFailedOnce = true;
+                    throw new HttpRequestException("Simulated timeout on multi-device chunk");
+                }
+
+                if (data.Contains("did_bad"))
+                {
+                    throw new HttpRequestException("Simulated single-device timeout");
+                }
+
+                return """
+                {
+                  "code": 0,
+                  "result": [
+                    { "did": "did_good", "siid": 2, "piid": 3, "code": 0, "value": 100 }
+                  ]
+                }
+                """;
+            }
+
+            return """{"code":0,"result":{}}""";
+        });
+
+        using var resolver = new MiotSpecResolver(cacheDirectory: null, handler: new OfflineFailHandler());
+        using var service = new MiHomeCloudDataService(
+            clientFactory: creds => MiCloudClient.FromCredentials(creds, cloudHandler),
+            specResolver: resolver);
+
+        service.ConfigureCredentials(new MiCloudCredentials
+        {
+            UserId = "999000",
+            Ssecurity = TestSsecurity,
+            ServiceToken = "svc_test",
+            Country = "cn"
+        });
+
+        var curtainBinding = new DeviceSpecBinding
+        {
+            IsResolvedFromSpec = true,
+            CurtainCurrentPosition = new SpecProperty(2, 3),
+            CurtainTargetPosition = new SpecProperty(2, 4)
+        };
+
+        var goodCurtain = XiaomiDeviceMapper.ToSmartDevice(
+            new CloudDeviceInfo { Did = "did_good", Model = "xiaomi.curtain.acn012", Name = "卧室窗帘", IsOnline = true },
+            "room_bed", "卧室", curtainBinding);
+        var badCurtain = XiaomiDeviceMapper.ToSmartDevice(
+            new CloudDeviceInfo { Did = "did_bad", Model = "xiaomi.curtain.acn012", Name = "卧室纱帘", IsOnline = true },
+            "room_bed", "卧室", curtainBinding);
+
+        await service.RefreshDeviceStatesAsync([goodCurtain, badCurtain]);
+
+        Assert.True(batchFailedOnce);
+        Assert.True(goodCurtain.IsOn);
+        Assert.Equal(100, goodCurtain.CurtainPosition);
+        Assert.False(badCurtain.IsOn);
+        Assert.Equal(0, badCurtain.CurtainPosition);
+    }
+
+    [Fact]
+    public void CurtainControls_ExcludePowerToggleSupportQuickOpenCloseAndBuildPauseCommand()
+    {
+        var acn012Binding = new DeviceSpecBinding
+        {
+            IsResolvedFromSpec = true,
+            CurtainMotorControl = new SpecProperty(2, 1),
+            CurtainCurrentPosition = new SpecProperty(2, 3),
+            CurtainTargetPosition = new SpecProperty(2, 4)
+        };
+        acn012Binding.CurtainMotorControlNameToValue["Open"] = 0;
+        acn012Binding.CurtainMotorControlNameToValue["Close"] = 1;
+        acn012Binding.CurtainMotorControlNameToValue["Pause"] = 2;
+
+        var curtain = XiaomiDeviceMapper.ToSmartDevice(
+            new CloudDeviceInfo { Did = "did_curtain", Model = "xiaomi.curtain.acn012", Name = "卧室窗帘", IsOnline = true },
+            "room_bed", "卧室", acn012Binding);
+
+        Assert.False(curtain.HasPowerToggle);
+        Assert.False(curtain.CanTogglePower);
+        Assert.True(curtain.HasCurtainQuickToggle);
+        Assert.True(curtain.SupportsCurtainPause);
+        Assert.False(curtain.IsCurtainOpen);
+
+        curtain.ToggleCurtainOpenClose();
+        Assert.True(curtain.IsCurtainOpen);
+        Assert.Equal(100, curtain.CurtainPosition);
+
+        curtain.ToggleCurtainOpenClose();
+        Assert.False(curtain.IsCurtainOpen);
+        Assert.Equal(0, curtain.CurtainPosition);
+
+        var (pauseProps, pauseAction) = XiaomiDeviceMapper.BuildCloudCommand(
+            new DeviceControlRequest(curtain, DeviceControlKind.CurtainPause));
+        Assert.Null(pauseAction);
+        Assert.Single(pauseProps);
+        Assert.Equal(2, pauseProps[0].Siid);
+        Assert.Equal(1, pauseProps[0].Piid);
+        Assert.Equal(2, pauseProps[0].Value!.GetValue<int>());
     }
 }

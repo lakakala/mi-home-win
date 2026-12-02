@@ -9,14 +9,18 @@
 
     <Button
         x:Name="PillButton"
-        Padding="14,11"
+        Width="210"
+        Height="62"
+        Padding="13,10"
         CornerRadius="18"
-        MinWidth="176"
+        HorizontalAlignment="Stretch"
+        HorizontalContentAlignment="Stretch"
+        VerticalContentAlignment="Center"
         Background="{ThemeResource MiCardActiveBrush}"
         BorderBrush="{ThemeResource MiCardBorderBrush}"
         BorderThickness="1"
         Click="PillButton_Click">
-        <Grid ColumnSpacing="11">
+        <Grid ColumnSpacing="10">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
@@ -27,7 +31,8 @@
                 Grid.Column="0"
                 Width="38"
                 Height="38"
-                CornerRadius="13">
+                CornerRadius="13"
+                VerticalAlignment="Center">
                 <FontIcon x:Name="SceneIcon" FontSize="16" />
             </Border>
 
@@ -36,12 +41,14 @@
                     x:Name="TitleText"
                     FontSize="13.5"
                     FontWeight="SemiBold"
+                    MaxLines="1"
+                    TextTrimming="CharacterEllipsis"
                     Foreground="{ThemeResource MiTextPrimaryBrush}" />
                 <TextBlock
                     x:Name="SubtitleText"
                     FontSize="11"
+                    MaxLines="1"
                     TextTrimming="CharacterEllipsis"
-                    MaxWidth="136"
                     Foreground="{ThemeResource MiTextSecondaryBrush}" />
             </StackPanel>
         </Grid>

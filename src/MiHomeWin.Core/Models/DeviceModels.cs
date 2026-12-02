@@ -177,6 +177,7 @@ public partial class SmartDevice : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(StatusSummary))]
     [NotifyPropertyChangedFor(nameof(CurtainPositionLabel))]
+    [NotifyPropertyChangedFor(nameof(IsCurtainOpen))]
     private int _curtainPosition = 80;
 
     // Robot Vacuum
@@ -276,8 +277,13 @@ public partial class SmartDevice : ObservableObject
 
     // Computed capabilities for declarative UI rendering
     public bool IsLight => Type is DeviceType.CeilingLight or DeviceType.LightStrip or DeviceType.DeskLamp;
-    public bool HasPowerToggle => Type is not DeviceType.TempHumiditySensor and not DeviceType.SmartLock;
+    public bool HasPowerToggle => Type is not DeviceType.TempHumiditySensor
+                                      and not DeviceType.SmartLock
+                                      and not DeviceType.Curtain;
     public bool CanTogglePower => IsOnline && HasPowerToggle;
+    public bool HasCurtainQuickToggle => Type == DeviceType.Curtain && IsOnline;
+    public bool IsCurtainOpen => Type == DeviceType.Curtain && CurtainPosition > 0;
+    public bool SupportsCurtainPause => Type == DeviceType.Curtain && IsOnline && SpecBinding?.CurtainMotorControl is not null;
     public bool HasBrightnessSlider => IsLight && IsOnline;
     public bool HasTemperatureStepper => Type == DeviceType.AirConditioner && IsOnline;
     public bool HasCurtainSlider => Type == DeviceType.Curtain && IsOnline;
@@ -418,6 +424,12 @@ public partial class SmartDevice : ObservableObject
         if (!IsOnline || Type != DeviceType.Curtain) return;
         CurtainPosition = Math.Clamp(position, 0, 100);
         IsOn = CurtainPosition > 0;
+    }
+
+    public void ToggleCurtainOpenClose()
+    {
+        if (!IsOnline || Type != DeviceType.Curtain) return;
+        SetCurtainPositionAndSync(CurtainPosition > 0 ? 0 : 100);
     }
 
     public void TogglePowerWithSync()

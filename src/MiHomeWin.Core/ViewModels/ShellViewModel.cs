@@ -331,7 +331,7 @@ public partial class ShellViewModel : ObservableObject
         {
             var devicesInRoom = HomeVm.AllDevices.Where(d => d.RoomId == room.Id).ToList();
             room.TotalDeviceCount = devicesInRoom.Count;
-            room.ActiveDeviceCount = devicesInRoom.Count(d => d.IsOnline && d.IsOn);
+            room.ActiveDeviceCount = devicesInRoom.Count(d => d.IsOnline && d.HasPowerToggle && d.IsOn);
         }
     }
 

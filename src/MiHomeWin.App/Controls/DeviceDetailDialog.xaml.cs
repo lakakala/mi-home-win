@@ -166,6 +166,7 @@ public sealed partial class DeviceDetailDialog : ContentDialog
         double drapeWidth = minDrapeWidth + (closedHalfWidth - minDrapeWidth) * ((100.0 - _device.CurtainPosition) / 100.0);
         LeftDrape.Width = drapeWidth;
         RightDrape.Width = drapeWidth;
+        CurtainPauseBtn.IsEnabled = _device.SupportsCurtainPause;
     }
 
     private void RenderPurifierPanel(SolidColorBrush accentBrush)
@@ -302,6 +303,12 @@ public sealed partial class DeviceDetailDialog : ContentDialog
         _device.SetCurtainPositionAndSync(100);
         _homeVm.NotifyDeviceModified(_device, $"{_device.Name} 已全开", DeviceControlKind.CurtainPosition);
         RenderAll();
+    }
+
+    private void CurtainPause_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_device.SupportsCurtainPause) return;
+        _homeVm.NotifyDeviceModified(_device, $"{_device.Name} 已暂停", DeviceControlKind.CurtainPause);
     }
 
     private void CurtainHalf_Click(object sender, RoutedEventArgs e)

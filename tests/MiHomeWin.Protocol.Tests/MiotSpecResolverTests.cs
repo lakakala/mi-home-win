@@ -133,4 +133,102 @@ public sealed class MiotSpecResolverTests
         Assert.Equal(new SpecProperty(2, 1), tv.Power);
         Assert.Equal(new SpecProperty(3, 1), tv.Volume);
     }
+
+    [Fact]
+    public void ParseSpecJson_XiaomiCurtainAcn012_IgnoresIndicatorLightAndReadsOnlyCurrentPosition()
+    {
+        const string curtainJson = """
+        {
+          "type": "urn:miot-spec-v2:device:curtain:0000A00C:xiaomi-acn012:1:0000D031",
+          "services": [
+            {
+              "iid": 2,
+              "type": "urn:miot-spec-v2:service:curtain:00007816:xiaomi-acn012:1:0000D031",
+              "properties": [
+                {
+                  "iid": 1,
+                  "type": "urn:miot-spec-v2:property:motor-control:00000038:xiaomi-acn012:1:0000D031",
+                  "access": ["write"],
+                  "value-list": [
+                    { "value": 0, "description": "Open" },
+                    { "value": 1, "description": "Close" },
+                    { "value": 2, "description": "Pause" }
+                  ]
+                },
+                {
+                  "iid": 3,
+                  "type": "urn:miot-spec-v2:property:current-position:00000039:xiaomi-acn012:1:0000D031",
+                  "access": ["read", "notify"],
+                  "value-range": [0, 100, 1]
+                },
+                {
+                  "iid": 4,
+                  "type": "urn:miot-spec-v2:property:target-position:0000003A:xiaomi-acn012:1:0000D031",
+                  "access": ["read", "write", "notify"],
+                  "value-range": [0, 100, 1]
+                }
+              ]
+            },
+            {
+              "iid": 5,
+              "type": "urn:miot-spec-v2:service:indicator-light:00007803:xiaomi-acn012:1",
+              "properties": [
+                {
+                  "iid": 1,
+                  "type": "urn:miot-spec-v2:property:on:00000006:xiaomi-acn012:1",
+                  "access": ["read", "write", "notify"]
+                }
+              ]
+            }
+          ]
+        }
+        """;
+
+        var binding = MiotSpecResolver.ParseSpecJson(
+            "urn:miot-spec-v2:device:curtain:0000A00C:xiaomi-acn012:1:0000D031",
+            curtainJson);
+
+        Assert.Null(binding.Power);
+        Assert.Equal(new SpecProperty(2, 1), binding.CurtainMotorControl);
+        Assert.Equal(0, binding.CurtainMotorControlNameToValue["Open"]);
+        Assert.Equal(1, binding.CurtainMotorControlNameToValue["Close"]);
+        Assert.Equal(new SpecProperty(2, 3), binding.CurtainCurrentPosition);
+        Assert.Equal(new SpecProperty(2, 4), binding.CurtainTargetPosition);
+
+        var readable = binding.GetReadableProperties().ToList();
+        Assert.Single(readable);
+        Assert.Equal(new SpecProperty(2, 3), readable[0]);
+    }
+
+    [Fact]
+    public void ParseSpecJson_RouterAuxiliaryServices_DoNotPollutePrimaryPowerOrLighting()
+    {
+        const string routerJson = """
+        {
+          "type": "urn:miot-spec-v2:device:router:0000A036:xiaomi-rc06:1",
+          "services": [
+            {
+              "iid": 3,
+              "type": "urn:miot-spec-v2:service:wifi:000078B0:xiaomi-rc06:1",
+              "properties": [
+                { "iid": 3, "type": "urn:miot-spec-v2:property:on:00000006:xiaomi-rc06:1", "access": ["read", "write"] }
+              ]
+            },
+            {
+              "iid": 5,
+              "type": "urn:miot-spec-v2:service:indicator-light:00007803:xiaomi-rc06:1",
+              "properties": [
+                { "iid": 1, "type": "urn:miot-spec-v2:property:on:00000006:xiaomi-rc06:1", "access": ["read", "write"] },
+                { "iid": 3, "type": "urn:miot-spec-v2:property:brightness:0000000D:xiaomi-rc06:1", "access": ["read", "write"] }
+              ]
+            }
+          ]
+        }
+        """;
+
+        var binding = MiotSpecResolver.ParseSpecJson("urn:miot-spec-v2:device:router:0000A036:xiaomi-rc06:1", routerJson);
+        Assert.Null(binding.Power);
+        Assert.Null(binding.Brightness);
+        Assert.Empty(binding.GetReadableProperties());
+    }
 }

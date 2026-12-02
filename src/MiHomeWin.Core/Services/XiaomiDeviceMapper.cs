@@ -106,6 +106,7 @@ public static class XiaomiDeviceMapper
             Category = category,
             IsOnline = raw.IsOnline,
             IsOn = false,
+            CurtainPosition = type == DeviceType.Curtain ? 0 : 80,
             IsFavorite = isFavorite,
             IsFeaturedLargeCard = type is DeviceType.AirConditioner or DeviceType.SmartSpeaker,
             LastEventTime = raw.IsOnline ? "米家云端在线" : "设备离线",
@@ -145,7 +146,11 @@ public static class XiaomiDeviceMapper
         var binding = device.SpecBinding;
         if (binding is null) return;
 
-        foreach (var item in results)
+        var list = results as IList<SpecPropertyResult> ?? results.ToList();
+        var hasCurrentCurtainPos = binding.CurtainCurrentPosition is { } curPosSp &&
+            list.Any(r => r.IsSuccess && r.Value.HasValue && r.Siid == curPosSp.Siid && r.Piid == curPosSp.Piid);
+
+        foreach (var item in list)
         {
             if (!item.IsSuccess || !item.Value.HasValue) continue;
             var sp = new SpecProperty(item.Siid, item.Piid);
@@ -153,7 +158,11 @@ public static class XiaomiDeviceMapper
 
             if (binding.Power == sp && TryReadBool(val, out var power))
             {
-                device.IsOn = power;
+                // For curtains, power state is driven by physical current-position (> 0), not auxiliary switches.
+                if (device.Type != DeviceType.Curtain || !hasCurrentCurtainPos)
+                {
+                    device.IsOn = power;
+                }
             }
             else if (binding.Brightness == sp && TryReadInt(val, out var brightness))
             {
@@ -191,10 +200,13 @@ public static class XiaomiDeviceMapper
             {
                 device.PurifierMode = MapIntToPurifierMode(purVal, binding);
             }
-            else if ((binding.CurtainCurrentPosition == sp || binding.CurtainTargetPosition == sp) &&
-                     TryReadInt(val, out var curtainPos))
+            else if (binding.CurtainCurrentPosition == sp && TryReadInt(val, out var curtainPos))
             {
                 device.SetCurtainPositionAndSync(curtainPos);
+            }
+            else if (binding.CurtainTargetPosition == sp && !hasCurrentCurtainPos && TryReadInt(val, out var targetCurtainPos))
+            {
+                device.SetCurtainPositionAndSync(targetCurtainPos);
             }
             else if (binding.VacuumStatus == sp && TryReadInt(val, out var vacVal))
             {
@@ -210,6 +222,30 @@ public static class XiaomiDeviceMapper
             else if (binding.Volume == sp && TryReadInt(val, out var vol))
             {
                 device.Volume = ScaleFromRange(vol, binding.VolumeRange, 0, 100);
+            }
+            else if (binding.Mute == sp && TryReadBool(val, out var muted))
+            {
+                if (device.Type == DeviceType.SmartSpeaker)
+                {
+                    if (muted)
+                    {
+                        device.IsPlaying = false;
+                        device.IsOn = false;
+                    }
+                    else if (!device.IsOn)
+                    {
+                        device.IsOn = true;
+                    }
+                }
+            }
+            else if (binding.PlayingState == sp && TryReadInt(val, out var playState))
+            {
+                // MIoT play-control:playing-state -> 1 = Playing, 0/2 = Paused/Stopped
+                device.IsPlaying = playState == 1;
+                if (device.IsPlaying)
+                {
+                    device.IsOn = true;
+                }
             }
             else if (binding.BatteryLevel == sp && TryReadInt(val, out var batt))
             {
@@ -244,7 +280,7 @@ public static class XiaomiDeviceMapper
                     }
                     else if (binding.CurtainMotorControl is { } mc)
                     {
-                        props.Add(SpecPropertyValue.FromInt(mc.Siid, mc.Piid, device.IsOn ? 2 : 1));
+                        props.Add(SpecPropertyValue.FromInt(mc.Siid, mc.Piid, ResolveCurtainMotorControl(binding, open: device.IsOn)));
                     }
                 }
                 else if (device.Type == DeviceType.RobotVacuum)
@@ -367,7 +403,14 @@ public static class XiaomiDeviceMapper
                 }
                 else if (binding.CurtainMotorControl is { } cmc)
                 {
-                    props.Add(SpecPropertyValue.FromInt(cmc.Siid, cmc.Piid, device.CurtainPosition > 0 ? 2 : 1));
+                    props.Add(SpecPropertyValue.FromInt(cmc.Siid, cmc.Piid, ResolveCurtainMotorControl(binding, open: device.CurtainPosition > 0)));
+                }
+                break;
+
+            case DeviceControlKind.CurtainPause:
+                if (binding.CurtainMotorControl is { } pauseMc)
+                {
+                    props.Add(SpecPropertyValue.FromInt(pauseMc.Siid, pauseMc.Piid, ResolveCurtainPauseControl(binding)));
                 }
                 break;
 
@@ -416,6 +459,41 @@ public static class XiaomiDeviceMapper
         if (roomName.Contains("卫", StringComparison.OrdinalIgnoreCase) || roomName.Contains("浴", StringComparison.OrdinalIgnoreCase))
             return "\uE774";
         return "\uE80F";
+    }
+
+    private static int ResolveCurtainMotorControl(DeviceSpecBinding binding, bool open)
+    {
+        string[] keys = open ? ["Open"] : ["Close"];
+        foreach (var key in keys)
+        {
+            if (binding.CurtainMotorControlNameToValue.TryGetValue(key, out var mapped))
+            {
+                return mapped;
+            }
+        }
+
+        // Canonical fallback: 0 = Open, 1 = Close (matches xiaomi-acn012 and modern MIoT curtain specs)
+        return open ? 0 : 1;
+    }
+
+    private static int ResolveCurtainPauseControl(DeviceSpecBinding binding)
+    {
+        string[] keys = ["Pause", "Stop"];
+        foreach (var key in keys)
+        {
+            if (binding.CurtainMotorControlNameToValue.TryGetValue(key, out var mapped))
+            {
+                return mapped;
+            }
+        }
+
+        // Legacy specs often use 0=Pause, 1=Close, 2=Open; modern specs (xiaomi-acn012) use 0=Open, 1=Close, 2=Pause.
+        if (binding.CurtainMotorControlNameToValue.TryGetValue("Open", out var openVal) && openVal == 2)
+        {
+            return 0;
+        }
+
+        return 2;
     }
 
     private static int MapAcModeToInt(AcMode mode, DeviceSpecBinding binding)

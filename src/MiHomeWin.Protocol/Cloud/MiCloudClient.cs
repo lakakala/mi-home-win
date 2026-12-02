@@ -15,7 +15,7 @@ public sealed class MiCloudClient : IDisposable
 {
     private const string UserAgent = "miio-win/1.0";
     private const int MaxDeviceListPages = 50;
-    private const int MaxPropertyBatchSize = 20;
+    public const int MaxPropertyBatchSize = 20;
 
     private readonly HttpClient _http;
     private readonly bool _ownsHttp;

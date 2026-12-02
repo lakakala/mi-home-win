@@ -96,29 +96,37 @@
                 </Border>
             </Grid>
 
-            <!-- 2. Quick Manual Scenes Horizontal Carousel -->
+            <!-- 2. Quick Manual Scenes Fixed-Width Wrap Grid -->
             <StackPanel Spacing="10" Visibility="{x:Bind Vm.HasQuickScenes, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
-                <Grid>
-                    <TextBlock Text="快捷场景" Style="{StaticResource MiSectionHeaderStyle}" />
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="快捷场景" Style="{StaticResource MiSectionHeaderStyle}" VerticalAlignment="Center" />
                     <TextBlock
+                        Grid.Column="1"
                         Text="点击即可经米家云端一键触发场景"
-                        HorizontalAlignment="Right"
                         VerticalAlignment="Center"
                         Style="{StaticResource MiCaptionMutedStyle}" />
                 </Grid>
 
-                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                    <ItemsRepeater x:Name="ScenesRepeater">
-                        <ItemsRepeater.Layout>
-                            <StackLayout Orientation="Horizontal" Spacing="10" />
-                        </ItemsRepeater.Layout>
-                        <ItemsRepeater.ItemTemplate>
-                            <DataTemplate x:DataType="models:SmartScene">
-                                <controls:ScenePillControl Scene="{x:Bind}" SceneInvoked="ScenePill_SceneInvoked" />
-                            </DataTemplate>
-                        </ItemsRepeater.ItemTemplate>
-                    </ItemsRepeater>
-                </ScrollViewer>
+                <ItemsRepeater x:Name="ScenesRepeater">
+                    <ItemsRepeater.Layout>
+                        <UniformGridLayout
+                            MinItemWidth="210"
+                            MinItemHeight="62"
+                            MinColumnSpacing="10"
+                            MinRowSpacing="10"
+                            ItemsStretch="None"
+                            ItemsJustification="Start" />
+                    </ItemsRepeater.Layout>
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate x:DataType="models:SmartScene">
+                            <controls:ScenePillControl Scene="{x:Bind}" SceneInvoked="ScenePill_SceneInvoked" />
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
             </StackPanel>
 
             <!-- 3. Room Tabs + Category Filter Bar -->

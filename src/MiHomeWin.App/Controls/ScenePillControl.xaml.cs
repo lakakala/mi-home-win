@@ -42,6 +42,11 @@ public sealed partial class ScenePillControl : UserControl
         SubtitleText.Text = Scene.Subtitle;
         SceneIcon.Glyph = Scene.IconGlyph;
 
+        var tooltip = string.IsNullOrWhiteSpace(Scene.Subtitle)
+            ? Scene.Name
+            : $"{Scene.Name}\n{Scene.Subtitle}";
+        ToolTipService.SetToolTip(PillButton, tooltip);
+
         var color = VisualAccentHelper.ParseHexColor(Scene.AccentHex, Colors.MediumAquamarine);
         SceneIcon.Foreground = new SolidColorBrush(color);
         IconBadge.Background = new SolidColorBrush(Color.FromArgb(34, color.R, color.G, color.B));

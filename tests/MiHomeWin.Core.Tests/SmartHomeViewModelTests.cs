@@ -250,4 +250,38 @@ public sealed class SmartHomeViewModelTests
         device.CurtainPosition = 200;
         Assert.Equal(100, device.CurtainPosition);
     }
+
+    [Fact]
+    public async Task OpenCurtains_AreExcludedFromRoomAndGlobalActiveCounts()
+    {
+        var service = new FakeCloudDataService();
+        var shell = new ShellViewModel(service, new InMemoryCredentialStore());
+        await shell.CompleteCloudLoginAsync(ValidCreds());
+
+        var livingRoom = shell.SidebarRooms.Single(r => r.Id == "living");
+        var baseRoomActive = livingRoom.ActiveDeviceCount;
+        var baseGlobalActive = shell.HomeVm.Environment.ActiveDevicesCount;
+        var baseGlobalTotal = shell.HomeVm.Environment.TotalOnlineDevicesCount;
+
+        var openCurtain = new SmartDevice
+        {
+            Id = "d_curtain1",
+            ProtocolDid = "d_curtain1",
+            Name = "客厅窗帘",
+            RoomId = "living",
+            RoomName = "客厅",
+            Type = DeviceType.Curtain,
+            Category = DeviceCategory.Curtain,
+            IsOnline = true,
+            IsOn = true,
+            CurtainPosition = 100
+        };
+
+        shell.HomeVm.AllDevices.Add(openCurtain);
+        shell.RefreshAllCounts();
+
+        Assert.Equal(baseRoomActive, livingRoom.ActiveDeviceCount);
+        Assert.Equal(baseGlobalActive, shell.HomeVm.Environment.ActiveDevicesCount);
+        Assert.Equal(baseGlobalTotal, shell.HomeVm.Environment.TotalOnlineDevicesCount);
+    }
 }

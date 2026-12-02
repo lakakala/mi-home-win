@@ -27,6 +27,7 @@ public enum DeviceControlKind
     FanSpeed,
     PurifierMode,
     CurtainPosition,
+    CurtainPause,
     VacuumStart,
     VacuumPause,
     VacuumDock,

@@ -332,27 +332,59 @@ public sealed class MiHomeCloudDataService : ISmartHomeDataService, IDisposable
 
         if (readItems.Count == 0) return;
 
-        try
-        {
-            var results = await client.GetPropertiesBatchAsync(readItems, cancellationToken);
-            var byDid = results.GroupBy(r => r.Did, StringComparer.Ordinal)
-                .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
+        var allResults = new List<SpecPropertyResult>(readItems.Count);
+        const int batchSize = MiCloudClient.MaxPropertyBatchSize;
 
-            foreach (var dev in onlineList)
+        for (var offset = 0; offset < readItems.Count; offset += batchSize)
+        {
+            var chunk = readItems.GetRange(offset, Math.Min(batchSize, readItems.Count - offset));
+            try
             {
-                if (byDid.TryGetValue(dev.ProtocolDid, out var devResults))
+                var chunkResults = await client.GetPropertiesBatchAsync(chunk, cancellationToken).ConfigureAwait(false);
+                allResults.AddRange(chunkResults);
+            }
+            catch (MiHomeAuthException)
+            {
+                throw;
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch
+            {
+                // One sluggish/unreachable device in a batch should not discard states of other devices in the chunk.
+                foreach (var devGroup in chunk.GroupBy(x => x.Did, StringComparer.Ordinal))
                 {
-                    XiaomiDeviceMapper.ApplyPropertyResults(dev, devResults);
+                    try
+                    {
+                        var singleResults = await client.GetPropertiesBatchAsync(devGroup.ToList(), cancellationToken)
+                            .ConfigureAwait(false);
+                        allResults.AddRange(singleResults);
+                    }
+                    catch (MiHomeAuthException)
+                    {
+                        throw;
+                    }
+                    catch
+                    {
+                        // Skip only the failing device.
+                    }
                 }
             }
         }
-        catch (MiHomeAuthException)
+
+        if (allResults.Count == 0) return;
+
+        var byDid = allResults.GroupBy(r => r.Did, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
+
+        foreach (var dev in onlineList)
         {
-            throw;
-        }
-        catch
-        {
-            // Partial telemetry fetch failures should not block rendering device cards.
+            if (byDid.TryGetValue(dev.ProtocolDid, out var devResults))
+            {
+                XiaomiDeviceMapper.ApplyPropertyResults(dev, devResults);
+            }
         }
     }
 

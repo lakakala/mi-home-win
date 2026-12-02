@@ -4,285 +4,336 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="26,22,26,34">
-        <StackPanel MaxWidth="860" HorizontalAlignment="Left" Spacing="20">
-            <StackPanel Spacing="2">
-                <TextBlock Text="设置与小米账号" Style="{StaticResource MiPageTitleStyle}" />
-                <TextBlock Text="管理米家云端连接、切换家庭及自定义 Win11 原生材质与主题" Style="{StaticResource MiCaptionMutedStyle}" />
-            </StackPanel>
-
-            <!-- 1. Xiaomi Cloud Account Card -->
-            <Border Style="{StaticResource MiCardBorderStyle}">
-                <StackPanel Spacing="14">
-                    <Grid>
-                        <TextBlock Text="小米账号与米家云端" Style="{StaticResource MiSectionHeaderStyle}" VerticalAlignment="Center" />
-                        <Border
-                            HorizontalAlignment="Right"
-                            CornerRadius="10"
-                            Padding="10,3"
-                            Background="{ThemeResource MiBrandSoftBrush}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <Ellipse Width="7" Height="7" Fill="{ThemeResource MiBrandBrush}" VerticalAlignment="Center" />
-                                <TextBlock Text="ENCRYPT-RC4 云端直连" FontSize="11.5" FontWeight="SemiBold" Foreground="{ThemeResource MiBrandBrush}" />
-                            </StackPanel>
-                        </Border>
-                    </Grid>
-
-                    <StackPanel Spacing="3">
-                        <TextBlock x:Name="AccountUidText" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
-                        <TextBlock x:Name="AccountSyncMetaText" FontSize="12" Foreground="{ThemeResource MiTextSecondaryBrush}" />
-                    </StackPanel>
-
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <Button
-                            x:Name="SyncCloudBtn"
-                            Style="{StaticResource MiPrimaryPillButtonStyle}"
-                            Click="SyncCloud_Click">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Glyph="&#xE72C;" FontSize="13" />
-                                <TextBlock x:Name="SyncCloudBtnText" Text="立即同步云端设备" />
-                            </StackPanel>
-                        </Button>
-
-                        <Button
-                            CornerRadius="18"
-                            Padding="16,9"
-                            Click="SignOut_Click">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Glyph="&#xF3B1;" FontSize="13" />
-                                <TextBlock Text="退出登录" />
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
+    <ScrollViewer
+        VerticalScrollBarVisibility="Auto"
+        HorizontalScrollBarVisibility="Disabled"
+        Padding="26,22,26,34">
+        <StackPanel HorizontalAlignment="Stretch" Spacing="20">
+                <StackPanel Spacing="2">
+                    <TextBlock Text="设置与小米账号" Style="{StaticResource MiPageTitleStyle}" />
+                    <TextBlock
+                        Text="管理米家云端连接、切换家庭及自定义 Win11 原生材质与主题"
+                        TextWrapping="Wrap"
+                        Style="{StaticResource MiCaptionMutedStyle}" />
                 </StackPanel>
-            </Border>
 
-            <!-- 2. Home Management Card -->
-            <Border Style="{StaticResource MiCardBorderStyle}">
-                <StackPanel Spacing="14">
-                    <TextBlock Text="家庭切换" Style="{StaticResource MiSectionHeaderStyle}" />
-                    <Grid ColumnSpacing="14">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0" Spacing="2">
-                            <TextBlock Text="当前活动家庭" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
-                            <TextBlock x:Name="CurrentHomeAddressText" FontSize="12" Foreground="{ThemeResource MiTextSecondaryBrush}" />
-                        </StackPanel>
-                        <ComboBox
-                            x:Name="SettingsHomeCombo"
-                            Grid.Column="1"
-                            MinWidth="160"
-                            CornerRadius="12"
-                            DisplayMemberPath="Name"
-                            SelectionChanged="SettingsHomeCombo_SelectionChanged" />
-                    </Grid>
-                </StackPanel>
-            </Border>
-
-            <!-- 3. Appearance & Win11 Material Card -->
-            <Border Style="{StaticResource MiCardBorderStyle}">
-                <StackPanel Spacing="18">
-                    <TextBlock Text="外观与 Windows 11 融合" Style="{StaticResource MiSectionHeaderStyle}" />
-
-                    <!-- Theme -->
-                    <Grid>
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="应用配色主题" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
-                            <TextBlock Text="自由切换米家 iPad 经典浅色与桌面深色中控台" FontSize="12" Foreground="{ThemeResource MiTextSecondaryBrush}" />
-                        </StackPanel>
-                        <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="6">
-                            <Button x:Name="ThemeLightBtn" Content="浅色经典" CornerRadius="14" Padding="14,6" Click="ThemeLight_Click" />
-                            <Button x:Name="ThemeDarkBtn" Content="深色中控" CornerRadius="14" Padding="14,6" Click="ThemeDark_Click" />
-                            <Button x:Name="ThemeSystemBtn" Content="跟随系统" CornerRadius="14" Padding="14,6" Click="ThemeSystem_Click" />
-                        </StackPanel>
-                    </Grid>
-
-                    <Border Height="1" Background="{ThemeResource MiDividerBrush}" />
-
-                    <!-- Backdrop -->
-                    <Grid>
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="窗口背景材质" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
-                            <TextBlock Text="作用于 Win11 顶部标题栏与左侧导航栏的原生系统材质" FontSize="12" Foreground="{ThemeResource MiTextSecondaryBrush}" />
-                        </StackPanel>
-                        <ComboBox
-                            x:Name="BackdropCombo"
-                            HorizontalAlignment="Right"
-                            MinWidth="170"
-                            CornerRadius="12"
-                            SelectionChanged="BackdropCombo_SelectionChanged">
-                            <ComboBoxItem Content="Mica 云母（推荐）" Tag="Mica" />
-                            <ComboBoxItem Content="Mica Alt 增强云母" Tag="MicaAlt" />
-                            <ComboBoxItem Content="Acrylic 亚克力" Tag="Acrylic" />
-                            <ComboBoxItem Content="纯色极简背景" Tag="Solid" />
-                        </ComboBox>
-                    </Grid>
-
-                    <Border Height="1" Background="{ThemeResource MiDividerBrush}" />
-
-                    <!-- Card Density -->
-                    <Grid>
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="设备卡片布局密度" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
-                            <TextBlock Text="在 iPad 舒展留白与桌面高密度看板之间切换" FontSize="12" Foreground="{ThemeResource MiTextSecondaryBrush}" />
-                        </StackPanel>
-                        <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="6">
-                            <Button x:Name="DensityComfortBtn" Content="舒适 (iPad 标准)" CornerRadius="14" Padding="14,6" Click="DensityComfort_Click" />
-                            <Button x:Name="DensityCompactBtn" Content="紧凑 (高密度)" CornerRadius="14" Padding="14,6" Click="DensityCompact_Click" />
-                        </StackPanel>
-                    </Grid>
-                </StackPanel>
-            </Border>
-
-            <!-- 4. Version & Auto-Update Card -->
-            <Border Style="{StaticResource MiCardBorderStyle}">
-                <StackPanel Spacing="16">
-                    <Grid>
-                        <TextBlock Text="版本与自动更新" Style="{StaticResource MiSectionHeaderStyle}" VerticalAlignment="Center" />
-                        <Border
-                            HorizontalAlignment="Right"
-                            CornerRadius="10"
-                            Padding="10,3"
-                            Background="{ThemeResource MiSubtleSurfaceBrush}">
+                <!-- 1. Xiaomi Cloud Account Card -->
+                <Border Style="{StaticResource MiCardBorderStyle}">
+                    <StackPanel Spacing="14">
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
                             <TextBlock
-                                x:Name="CurrentVersionBadgeText"
-                                Text="当前版本 v1.0.0"
-                                FontSize="11.5"
-                                FontWeight="SemiBold"
-                                Foreground="{ThemeResource MiTextSecondaryBrush}" />
-                        </Border>
-                    </Grid>
+                                Grid.Column="0"
+                                Text="小米账号与米家云端"
+                                Style="{StaticResource MiSectionHeaderStyle}"
+                                VerticalAlignment="Center" />
+                            <Border
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                CornerRadius="10"
+                                Padding="10,3"
+                                Background="{ThemeResource MiBrandSoftBrush}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Ellipse Width="7" Height="7" Fill="{ThemeResource MiBrandBrush}" VerticalAlignment="Center" />
+                                    <TextBlock Text="ENCRYPT-RC4 云端直连" FontSize="11.5" FontWeight="SemiBold" Foreground="{ThemeResource MiBrandBrush}" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
 
-                    <StackPanel Spacing="4">
-                        <TextBlock
-                            x:Name="UpdateStatusText"
-                            Text="尚未检查更新"
-                            FontSize="14"
-                            FontWeight="SemiBold"
-                            TextWrapping="Wrap"
-                            Foreground="{ThemeResource MiTextPrimaryBrush}" />
-                        <TextBlock
-                            x:Name="UpdateSourceMetaText"
-                            FontSize="12"
-                            Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                        <StackPanel Spacing="3">
+                            <TextBlock x:Name="AccountUidText" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                            <TextBlock x:Name="AccountSyncMetaText" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Button
+                                x:Name="SyncCloudBtn"
+                                Style="{StaticResource MiPrimaryPillButtonStyle}"
+                                Click="SyncCloud_Click">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon Glyph="&#xE72C;" FontSize="13" />
+                                    <TextBlock x:Name="SyncCloudBtnText" Text="立即同步云端设备" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button
+                                CornerRadius="18"
+                                Padding="16,9"
+                                Click="SignOut_Click">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon Glyph="&#xF3B1;" FontSize="13" />
+                                    <TextBlock Text="退出登录" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
                     </StackPanel>
+                </Border>
 
-                    <!-- Release Notes Preview (Shown when a newer version is available) -->
-                    <Border
-                        x:Name="UpdateReleaseNotesPanel"
-                        CornerRadius="12"
-                        Padding="14,12"
-                        Background="{ThemeResource MiSubtleSurfaceBrush}"
-                        Visibility="Collapsed">
-                        <StackPanel Spacing="6">
+                <!-- 2. Home Management Card -->
+                <Border Style="{StaticResource MiCardBorderStyle}">
+                    <StackPanel Spacing="14">
+                        <TextBlock Text="家庭切换" Style="{StaticResource MiSectionHeaderStyle}" />
+                        <Grid ColumnSpacing="20">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Text="当前活动家庭" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                                <TextBlock x:Name="CurrentHomeAddressText" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                            </StackPanel>
+                            <ComboBox
+                                x:Name="SettingsHomeCombo"
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                MinWidth="180"
+                                CornerRadius="12"
+                                DisplayMemberPath="Name"
+                                SelectionChanged="SettingsHomeCombo_SelectionChanged" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- 3. Appearance & Win11 Material Card -->
+                <Border Style="{StaticResource MiCardBorderStyle}">
+                    <StackPanel Spacing="18">
+                        <TextBlock Text="外观与 Windows 11 融合" Style="{StaticResource MiSectionHeaderStyle}" />
+
+                        <!-- Theme -->
+                        <Grid ColumnSpacing="20">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Text="应用配色主题" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                                <TextBlock Text="自由切换米家 iPad 经典浅色与桌面深色中控台" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal" Spacing="6">
+                                <Button x:Name="ThemeLightBtn" Content="浅色经典" CornerRadius="14" Padding="14,6" Click="ThemeLight_Click" />
+                                <Button x:Name="ThemeDarkBtn" Content="深色中控" CornerRadius="14" Padding="14,6" Click="ThemeDark_Click" />
+                                <Button x:Name="ThemeSystemBtn" Content="跟随系统" CornerRadius="14" Padding="14,6" Click="ThemeSystem_Click" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Border Height="1" Background="{ThemeResource MiDividerBrush}" />
+
+                        <!-- Backdrop -->
+                        <Grid ColumnSpacing="20">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Text="窗口背景材质" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                                <TextBlock Text="作用于 Win11 顶部标题栏与左侧导航栏的原生系统材质" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                            </StackPanel>
+                            <ComboBox
+                                x:Name="BackdropCombo"
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                MinWidth="180"
+                                CornerRadius="12"
+                                SelectionChanged="BackdropCombo_SelectionChanged">
+                                <ComboBoxItem Content="Mica 云母（推荐）" Tag="Mica" />
+                                <ComboBoxItem Content="Mica Alt 增强云母" Tag="MicaAlt" />
+                                <ComboBoxItem Content="Acrylic 亚克力" Tag="Acrylic" />
+                                <ComboBoxItem Content="纯色极简背景" Tag="Solid" />
+                            </ComboBox>
+                        </Grid>
+
+                        <Border Height="1" Background="{ThemeResource MiDividerBrush}" />
+
+                        <!-- Card Density -->
+                        <Grid ColumnSpacing="20">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Text="设备卡片布局密度" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                                <TextBlock Text="在 iPad 舒展留白与桌面高密度看板之间切换" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal" Spacing="6">
+                                <Button x:Name="DensityComfortBtn" Content="舒适 (iPad 标准)" CornerRadius="14" Padding="14,6" Click="DensityComfort_Click" />
+                                <Button x:Name="DensityCompactBtn" Content="紧凑 (高密度)" CornerRadius="14" Padding="14,6" Click="DensityCompact_Click" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- 4. Version & Auto-Update Card -->
+                <Border Style="{StaticResource MiCardBorderStyle}">
+                    <StackPanel Spacing="16">
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
                             <TextBlock
-                                x:Name="UpdateReleaseHeaderText"
-                                FontSize="13"
-                                FontWeight="SemiBold"
-                                Foreground="{ThemeResource MiTextPrimaryBrush}" />
-                            <ScrollViewer MaxHeight="140" VerticalScrollBarVisibility="Auto">
+                                Grid.Column="0"
+                                Text="版本与自动更新"
+                                Style="{StaticResource MiSectionHeaderStyle}"
+                                VerticalAlignment="Center" />
+                            <Border
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                CornerRadius="10"
+                                Padding="10,3"
+                                Background="{ThemeResource MiSubtleSurfaceBrush}">
                                 <TextBlock
-                                    x:Name="UpdateReleaseNotesText"
-                                    FontSize="12"
-                                    TextWrapping="Wrap"
+                                    x:Name="CurrentVersionBadgeText"
+                                    Text="当前版本 v1.0.0"
+                                    FontSize="11.5"
+                                    FontWeight="SemiBold"
                                     Foreground="{ThemeResource MiTextSecondaryBrush}" />
-                            </ScrollViewer>
-                        </StackPanel>
-                    </Border>
+                            </Border>
+                        </Grid>
 
-                    <!-- Download & Verify Progress -->
-                    <StackPanel x:Name="UpdateProgressPanel" Spacing="6" Visibility="Collapsed">
-                        <ProgressBar
-                            x:Name="UpdateProgressBar"
-                            Minimum="0"
-                            Maximum="100"
-                            Value="0"
-                            Foreground="{ThemeResource MiBrandBrush}" />
-                        <TextBlock
-                            x:Name="UpdateProgressDetailText"
-                            FontSize="12"
-                            Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                        <StackPanel Spacing="4">
+                            <TextBlock
+                                x:Name="UpdateStatusText"
+                                Text="尚未检查更新"
+                                FontSize="14"
+                                FontWeight="SemiBold"
+                                TextWrapping="Wrap"
+                                Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                            <TextBlock
+                                x:Name="UpdateSourceMetaText"
+                                FontSize="12"
+                                TextWrapping="Wrap"
+                                Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                        </StackPanel>
+
+                        <!-- Release Notes Preview (Shown when a newer version is available) -->
+                        <Border
+                            x:Name="UpdateReleaseNotesPanel"
+                            CornerRadius="12"
+                            Padding="14,12"
+                            Background="{ThemeResource MiSubtleSurfaceBrush}"
+                            Visibility="Collapsed">
+                            <StackPanel Spacing="6">
+                                <TextBlock
+                                    x:Name="UpdateReleaseHeaderText"
+                                    FontSize="13"
+                                    FontWeight="SemiBold"
+                                    TextWrapping="Wrap"
+                                    Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                                <ScrollViewer MaxHeight="140" VerticalScrollBarVisibility="Auto">
+                                    <TextBlock
+                                        x:Name="UpdateReleaseNotesText"
+                                        FontSize="12"
+                                        TextWrapping="Wrap"
+                                        Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                                </ScrollViewer>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Download & Verify Progress -->
+                        <StackPanel x:Name="UpdateProgressPanel" Spacing="6" Visibility="Collapsed">
+                            <ProgressBar
+                                x:Name="UpdateProgressBar"
+                                Minimum="0"
+                                Maximum="100"
+                                Value="0"
+                                Foreground="{ThemeResource MiBrandBrush}" />
+                            <TextBlock
+                                x:Name="UpdateProgressDetailText"
+                                FontSize="12"
+                                TextWrapping="Wrap"
+                                Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                        </StackPanel>
+
+                        <!-- Action Buttons -->
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Button
+                                x:Name="CheckUpdateBtn"
+                                Style="{StaticResource MiPrimaryPillButtonStyle}"
+                                Click="CheckUpdate_Click">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon Glyph="&#xE777;" FontSize="13" />
+                                    <TextBlock x:Name="CheckUpdateBtnText" Text="检查更新" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button
+                                x:Name="DownloadUpdateBtn"
+                                Style="{StaticResource MiPrimaryPillButtonStyle}"
+                                Visibility="Collapsed"
+                                Click="DownloadUpdate_Click">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon Glyph="&#xE896;" FontSize="13" />
+                                    <TextBlock x:Name="DownloadUpdateBtnText" Text="立即下载并安装" />
+                                </StackPanel>
+                            </Button>
+
+                            <Button
+                                x:Name="CancelUpdateBtn"
+                                CornerRadius="18"
+                                Padding="16,9"
+                                Visibility="Collapsed"
+                                Click="CancelUpdate_Click">
+                                <TextBlock Text="取消下载" />
+                            </Button>
+
+                            <Button
+                                x:Name="OpenReleasesBtn"
+                                CornerRadius="18"
+                                Padding="16,9"
+                                Click="OpenReleases_Click">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon Glyph="&#xE8A7;" FontSize="13" />
+                                    <TextBlock Text="GitHub 发布页" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+
+                        <Border Height="1" Background="{ThemeResource MiDividerBrush}" />
+
+                        <!-- Auto-check Toggle -->
+                        <Grid ColumnSpacing="20">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Text="启动时自动检查更新" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                                <TextBlock Text="启动客户端后在后台静默检查 GitHub Releases 新版本，不打断操作" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                            </StackPanel>
+                            <ToggleSwitch
+                                x:Name="AutoCheckUpdateToggle"
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                OnContent=""
+                                OffContent=""
+                                MinWidth="0"
+                                Toggled="AutoCheckUpdateToggle_Toggled" />
+                        </Grid>
+
+                        <!-- Prerelease Channel Toggle -->
+                        <Grid ColumnSpacing="20">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+                                <TextBlock Text="接收预发布版本 (Pre-release)" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
+                                <TextBlock Text="开启后可提前体验 beta / rc 测试版安装包" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource MiTextSecondaryBrush}" />
+                            </StackPanel>
+                            <ToggleSwitch
+                                x:Name="IncludePrereleaseToggle"
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                OnContent=""
+                                OffContent=""
+                                MinWidth="0"
+                                Toggled="IncludePrereleaseToggle_Toggled" />
+                        </Grid>
                     </StackPanel>
-
-                    <!-- Action Buttons -->
-                    <StackPanel Orientation="Horizontal" Spacing="10">
-                        <Button
-                            x:Name="CheckUpdateBtn"
-                            Style="{StaticResource MiPrimaryPillButtonStyle}"
-                            Click="CheckUpdate_Click">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Glyph="&#xE777;" FontSize="13" />
-                                <TextBlock x:Name="CheckUpdateBtnText" Text="检查更新" />
-                            </StackPanel>
-                        </Button>
-
-                        <Button
-                            x:Name="DownloadUpdateBtn"
-                            Style="{StaticResource MiPrimaryPillButtonStyle}"
-                            Visibility="Collapsed"
-                            Click="DownloadUpdate_Click">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Glyph="&#xE896;" FontSize="13" />
-                                <TextBlock x:Name="DownloadUpdateBtnText" Text="立即下载并安装" />
-                            </StackPanel>
-                        </Button>
-
-                        <Button
-                            x:Name="CancelUpdateBtn"
-                            CornerRadius="18"
-                            Padding="16,9"
-                            Visibility="Collapsed"
-                            Click="CancelUpdate_Click">
-                            <TextBlock Text="取消下载" />
-                        </Button>
-
-                        <Button
-                            x:Name="OpenReleasesBtn"
-                            CornerRadius="18"
-                            Padding="16,9"
-                            Click="OpenReleases_Click">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <FontIcon Glyph="&#xE8A7;" FontSize="13" />
-                                <TextBlock Text="GitHub 发布页" />
-                            </StackPanel>
-                        </Button>
-                    </StackPanel>
-
-                    <Border Height="1" Background="{ThemeResource MiDividerBrush}" />
-
-                    <!-- Auto-check Toggle -->
-                    <Grid>
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="启动时自动检查更新" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
-                            <TextBlock Text="启动客户端后在后台静默检查 GitHub Releases 新版本，不打断操作" FontSize="12" Foreground="{ThemeResource MiTextSecondaryBrush}" />
-                        </StackPanel>
-                        <ToggleSwitch
-                            x:Name="AutoCheckUpdateToggle"
-                            HorizontalAlignment="Right"
-                            OnContent=""
-                            OffContent=""
-                            MinWidth="0"
-                            Toggled="AutoCheckUpdateToggle_Toggled" />
-                    </Grid>
-
-                    <!-- Prerelease Channel Toggle -->
-                    <Grid>
-                        <StackPanel Spacing="2">
-                            <TextBlock Text="接收预发布版本 (Pre-release)" FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource MiTextPrimaryBrush}" />
-                            <TextBlock Text="开启后可提前体验 beta / rc 测试版安装包" FontSize="12" Foreground="{ThemeResource MiTextSecondaryBrush}" />
-                        </StackPanel>
-                        <ToggleSwitch
-                            x:Name="IncludePrereleaseToggle"
-                            HorizontalAlignment="Right"
-                            OnContent=""
-                            OffContent=""
-                            MinWidth="0"
-                            Toggled="IncludePrereleaseToggle_Toggled" />
-                    </Grid>
-                </StackPanel>
-            </Border>
+                </Border>
         </StackPanel>
     </ScrollViewer>
 </Page>
