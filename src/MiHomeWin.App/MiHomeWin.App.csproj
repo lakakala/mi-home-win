@@ -6,7 +6,7 @@
     <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
     <RootNamespace>MiHomeWin.App</RootNamespace>
     <AssemblyName>MiHomeWin.App</AssemblyName>
-    <Version>1.0.0</Version>
+    <Version>0.0.1</Version>
     <Product>MiHomeWin</Product>
     <AssemblyTitle>米家 Windows 11 客户端</AssemblyTitle>
     <Description>Windows 11 原生米家云端智能家居客户端</Description>
